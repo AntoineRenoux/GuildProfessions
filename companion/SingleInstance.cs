@@ -6,17 +6,29 @@ namespace GuildProfessions.Companion;
 /// </summary>
 public static class SingleInstance
 {
-	public static IDisposable? TryAcquire(string directory)
+	/// <summary>
+	/// Prend le verrou ; s'il est tenu, réessaie pendant <paramref name="wait"/> : après une mise
+	/// à jour, la nouvelle version démarre pendant que l'ancienne termine son arrêt.
+	/// </summary>
+	public static IDisposable? TryAcquire(string directory, TimeSpan wait = default)
 	{
 		Directory.CreateDirectory(directory);
-		try
+		var deadline = DateTime.UtcNow + wait;
+		while (true)
 		{
-			return new FileStream(Path.Combine(directory, "companion.lock"), FileMode.OpenOrCreate,
-				FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
-		}
-		catch (IOException)
-		{
-			return null;
+			try
+			{
+				return new FileStream(Path.Combine(directory, "companion.lock"), FileMode.OpenOrCreate,
+					FileAccess.ReadWrite, FileShare.None, 1, FileOptions.DeleteOnClose);
+			}
+			catch (IOException) when (DateTime.UtcNow < deadline)
+			{
+				Thread.Sleep(250);
+			}
+			catch (IOException)
+			{
+				return null;
+			}
 		}
 	}
 }

@@ -58,7 +58,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		// Lancé à la main (pack de la guilde) : à jour tout de suite, le joueur va jouer.
 		if (!Background && Config.AutoUpdate && await _updater.TryUpdateAsync(CancellationToken.None))
 		{
-			_updater.Restart(args);
+			RestartNow();
 		}
 
 		// La guilde de ce pack rejoint la liste des guildes du poste (un pack par guilde, un seul compagnon).
@@ -80,7 +80,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 
 		// Un seul compagnon par poste : s'il tourne déjà, il lira la guilde ajoutée ci-dessus.
-		_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory);
+		_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory, TimeSpan.FromSeconds(10));
 		if (_instanceLock is null)
 		{
 			SyncService.Log("Le compagnon tourne déjà sur ce poste : il synchronise maintenant cette guilde aussi.");
@@ -188,11 +188,20 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 	}
 
 	// Le verrou d'instance est rendu d'abord : le compagnon relancé ne doit pas se croire en double.
+	// Si la relance échoue, on reprend le verrou et on continue avec la version en cours.
 	private void RestartNow()
 	{
+		var hadLock = _instanceLock is not null;
 		_instanceLock?.Dispose();
 		_instanceLock = null;
-		_updater?.Restart(args);
+		if (_updater?.Restart(args) == false)
+		{
+			if (hadLock)
+			{
+				_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory, TimeSpan.FromSeconds(5));
+			}
+			SyncService.Log("Relance impossible : le compagnon continue avec la version en cours, la nouvelle prendra effet au prochain démarrage.");
+		}
 	}
 
 	private bool SaveWowPath(string path)
@@ -235,7 +244,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 		if (Config.AutoUpdate && _updater is not null && await _updater.TryUpdateAsync(ct))
 		{
-			_updater.Restart(args);
+			RestartNow();
 		}
 	}
 
