@@ -1,0 +1,106 @@
+# Publication de Guildkeep, seulement depuis main : addon et compagnon (VPS, et
+# CurseForge si demandé), puis serveur (site, API, bot). Lancée à la main
+# (Actions → Publication → Run workflow), approuvée dans l'environnement
+# « production », une seule à la fois.
+#
+# À configurer une fois (Settings du dépôt) :
+# - Environments → production : « Required reviewers » = toi ; branche autorisée : main.
+# - Secrets de l'environnement production :
+#     VPS_SSH_KEY      clé privée SSH dédiée au déploiement (sa clé publique dans
+#                      ~/.ssh/authorized_keys du VPS) ;
+#     VPS_KNOWN_HOSTS  sortie de `ssh-keyscan 195.200.15.142` ;
+#     CURSEFORGE_TOKEN (facultatif) jeton d'API CurseForge.
+# - Variables de l'environnement production (facultatives) :
+#     GP_VPS (défaut root@195.200.15.142), GP_VPS_DIR (défaut /docker/guildprofessions),
+#     CURSEFORGE_PROJECT_ID (pour la case CurseForge).
+name: Publication
+
+on:
+  workflow_dispatch:
+    inputs:
+      companion:
+        description: Publier l'addon et le compagnon (VPS)
+        type: boolean
+        default: true
+      server:
+        description: Redéployer le serveur (site, API, bot)
+        type: boolean
+        default: true
+      curseforge:
+        description: Publier aussi l'addon sur CurseForge
+        type: boolean
+        default: false
+
+# Une seule publication à la fois, jamais annulée en cours de route.
+concurrency:
+  group: production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Vérifications
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Publier
+    needs: checks
+    if: github.ref == 'refs/heads/main'
+    # macOS : Guildkeep.app (icône, scellement) ne se construit que là.
+    runs-on: macos-latest
+    environment: production
+    env:
+      GP_VPS: ${{ vars.GP_VPS || 'root@195.200.15.142' }}
+      GP_VPS_DIR: ${{ vars.GP_VPS_DIR || '/docker/guildprofessions' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # la version vaut 1.0.<nombre de commits>
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Secrets présents
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ]; then
+            echo "::error::Secrets VPS_SSH_KEY et VPS_KNOWN_HOSTS manquants dans l'environnement production (voir l'en-tête du workflow)."
+            exit 1
+          fi
+
+      - name: Accès SSH au VPS
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/id_ed25519 && chmod 600 ~/.ssh/id_ed25519
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+
+      - name: Addon et compagnon
+        if: inputs.companion
+        env:
+          CURSEFORGE_TOKEN: ${{ secrets.CURSEFORGE_TOKEN }}
+          CURSEFORGE_PROJECT_ID: ${{ vars.CURSEFORGE_PROJECT_ID }}
+        run: |
+          ARGS="--deploy"
+          if [ "${{ inputs.curseforge }}" = "true" ]; then ARGS="$ARGS --curseforge"; fi
+          scripts/package-companion.sh $ARGS
+
+      - name: Serveur
+        if: inputs.server
+        run: scripts/deploy-server.sh
+
+      - name: Résumé
+        if: always()
+        run: |
+          {
+            echo "### Publication $(git rev-parse --short HEAD)"
+            echo "- Version : 1.0.$(git rev-list --count HEAD)"
+            echo "- Addon et compagnon : ${{ inputs.companion }} · Serveur : ${{ inputs.server }} · CurseForge : ${{ inputs.curseforge }}"
+          } >> "$GITHUB_STEP_SUMMARY"
