@@ -15,6 +15,11 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 	private AddonInstaller? _addonInstaller;
 	private IDisposable? _instanceLock;
 	private string? _configPath;
+	private string? _packDirectory;
+	private WowPresence? _presence;
+
+	/// <summary>Toutes les combien on vérifie que le jeu est toujours installé.</summary>
+	public static readonly TimeSpan PresenceEvery = TimeSpan.FromHours(1);
 
 	public bool Background { get; } = args.Contains("--background");
 
@@ -42,6 +47,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 	public async Task<int?> PrepareAsync()
 	{
 		var baseDirectory = ConfigDirectory(AppContext.BaseDirectory);
+		_packDirectory = baseDirectory;
 		_configPath = Path.Combine(baseDirectory, "config.json");
 
 		SyncService.Log($"Guildkeep Companion v{SelfUpdater.CurrentVersion.ToString(3)} : le pont entre ta guilde et l'addon.");
@@ -52,7 +58,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		// Lancé à la main (pack de la guilde) : à jour tout de suite, le joueur va jouer.
 		if (!Background && Config.AutoUpdate && await _updater.TryUpdateAsync(CancellationToken.None))
 		{
-			_updater.Restart(args);
+			RestartNow();
 		}
 
 		// La guilde de ce pack rejoint la liste des guildes du poste (un pack par guilde, un seul compagnon).
@@ -74,7 +80,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 
 		// Un seul compagnon par poste : s'il tourne déjà, il lira la guilde ajoutée ci-dessus.
-		_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory);
+		_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory, TimeSpan.FromSeconds(10));
 		if (_instanceLock is null)
 		{
 			SyncService.Log("Le compagnon tourne déjà sur ce poste : il synchronise maintenant cette guilde aussi.");
@@ -95,28 +101,138 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 			await _addonInstaller.EnsureLatestAsync(CancellationToken.None);
 		}
 		_sync = new SyncService(Config, guildStore, baseDirectory);
+		_presence = new WowPresence(Path.Combine(GuildStore.DefaultDirectory, "wow-absence.json"), WowInstall.HasGame,
+			() => WowLocator.Detect()?.Path, () => DateTime.UtcNow, WowPresence.DefaultGrace);
 		return null;
 	}
 
 	private bool WowFound => !string.IsNullOrEmpty(Config.WowPath) && Directory.Exists(Config.WowPath);
 
-	/// <summary>Veille et synchro jusqu'à l'arrêt demandé.</summary>
-	public async Task RunAsync(CancellationToken ct)
+	/// <summary>
+	/// Veille et synchro jusqu'à l'arrêt demandé, en vérifiant toutes les heures
+	/// que le jeu est toujours installé. Renvoie true si le compagnon s'est
+	/// désinstallé (WoW introuvable depuis plus de 7 jours) : il faut alors s'arrêter.
+	/// </summary>
+	public async Task<bool> RunAsync(CancellationToken ct)
 	{
-		if (_sync is null)
+		if (_sync is null || _presence is null)
 		{
 			throw new InvalidOperationException("PrepareAsync d'abord.");
 		}
-		if (!WowFound)
+		using var stop = CancellationTokenSource.CreateLinkedTokenSource(ct);
+		var gameReady = WowInstall.HasGame(Config.WowPath);
+		var sync = gameReady
+			? _sync.RunAsync(() => WowProcess.IsRunning(Config.WowPath), OnWakeAsync, stop.Token)
+			: Task.Delay(Timeout.Infinite, stop.Token);
+		var presence = WatchPresenceAsync(gameReady, stop.Token);
+		var first = await Task.WhenAny(sync, presence);
+		var uninstall = first == presence && presence.IsCompletedSuccessfully && presence.Result;
+		stop.Cancel();
+		try
 		{
-			SyncService.Log(string.IsNullOrEmpty(Config.WowPath)
-				? "Impossible de localiser World of Warcraft : renseigne wowPath dans config.json (le dossier de la branche, ex. _forever_)."
-				: $"wowPath invalide : {Config.WowPath}");
-			CompanionStatus.Shared.Fail("World of Warcraft introuvable, renseigne wowPath dans config.json");
-			await Task.Delay(Timeout.Infinite, ct);
-			return;
+			await Task.WhenAll(sync, presence);
 		}
-		await _sync.RunAsync(() => WowProcess.IsRunning(Config.WowPath), OnWakeAsync, ct);
+		catch (OperationCanceledException)
+		{
+		}
+		if (uninstall)
+		{
+			Uninstall();
+			return true;
+		}
+		ct.ThrowIfCancellationRequested();
+		return false;
+	}
+
+	/// <summary>Présence du jeu, à l'heure : retour, changement de dossier, absence prolongée.</summary>
+	private async Task<bool> WatchPresenceAsync(bool gameReady, CancellationToken ct)
+	{
+		var missing = !gameReady;
+		var reported = false;
+		using var timer = new PeriodicTimer(PresenceEvery);
+		do
+		{
+			var check = _presence!.Check(Config.WowPath);
+			switch (check.Result)
+			{
+				case WowPresenceResult.Installed when missing:
+					SyncService.Log("World of Warcraft est de nouveau là : reprise de la synchronisation.");
+					RestartNow();
+					break;
+				case WowPresenceResult.Moved:
+					var moved = SaveWowPath(check.NewPath!);
+					SyncService.Log($"World of Warcraft a changé de dossier : {check.NewPath}");
+					if (moved)
+					{
+						RestartNow();
+					}
+					break;
+				case WowPresenceResult.Missing:
+					missing = true;
+					var since = check.MissingSince!.Value.ToLocalTime();
+					var deadline = check.Deadline!.Value.ToLocalTime();
+					if (!reported)
+					{
+						reported = true;
+						SyncService.Log($"World of Warcraft introuvable depuis le {since:dd/MM à HH:mm} : sans retour du jeu, " +
+							$"Guildkeep se désinstallera le {deadline:dd/MM à HH:mm}. Renseigne wowPath dans config.json s'il est ailleurs.");
+					}
+					CompanionStatus.Shared.Fail($"World of Warcraft introuvable depuis le {since:dd/MM}, Guildkeep se désinstallera le {deadline:dd/MM}");
+					break;
+				case WowPresenceResult.Expired:
+					return true;
+			}
+		}
+		while (await timer.WaitForNextTickAsync(ct));
+		return false;
+	}
+
+	// Le verrou d'instance est rendu d'abord : le compagnon relancé ne doit pas se croire en double.
+	// Si la relance échoue, on reprend le verrou et on continue avec la version en cours.
+	private void RestartNow()
+	{
+		var hadLock = _instanceLock is not null;
+		_instanceLock?.Dispose();
+		_instanceLock = null;
+		if (_updater?.Restart(args) == false)
+		{
+			if (hadLock)
+			{
+				_instanceLock = SingleInstance.TryAcquire(GuildStore.DefaultDirectory, TimeSpan.FromSeconds(5));
+			}
+			SyncService.Log("Relance impossible : le compagnon continue avec la version en cours, la nouvelle prendra effet au prochain démarrage.");
+		}
+	}
+
+	private bool SaveWowPath(string path)
+	{
+		Config.WowPath = path;
+		if (_configPath is null)
+		{
+			return false;
+		}
+		try
+		{
+			Config.Save(_configPath);
+			return true;
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+			SyncService.Log($"Nouveau dossier de WoW non enregistré dans config.json : {exception.Message}");
+			return false;
+		}
+	}
+
+	private void Uninstall()
+	{
+		var wowPath = Config.WowPath;
+		_sync?.Dispose();
+		_sync = null;
+		_instanceLock?.Dispose();
+		_instanceLock = null;
+		SelfUninstaller.Uninstall(_packDirectory ?? ConfigDirectory(AppContext.BaseDirectory), GuildStore.DefaultDirectory, wowPath);
+		// Plus rien ne doit réécrire dans le dossier de données qui vient d'être supprimé.
+		CompanionLog.Enabled = false;
 	}
 
 	// Au réveil (WoW lancé) : addon et compagnon mis à jour si besoin, puis synchro.
@@ -128,11 +244,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 		if (Config.AutoUpdate && _updater is not null && await _updater.TryUpdateAsync(ct))
 		{
-			// Verrou d'instance libéré d'abord : sinon la nouvelle version, lancée avant
-			// notre sortie, croirait qu'un compagnon tourne déjà et s'arrêterait.
-			_instanceLock?.Dispose();
-			_instanceLock = null;
-			_updater.Restart(args);
+			RestartNow();
 		}
 	}
 

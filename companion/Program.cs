@@ -61,7 +61,10 @@ public static class Program
 		};
 		try
 		{
-			engine.RunAsync(cancellation.Token).GetAwaiter().GetResult();
+			if (engine.RunAsync(cancellation.Token).GetAwaiter().GetResult())
+			{
+				return 0; // désinstallé : rien d'autre à écrire
+			}
 		}
 		catch (OperationCanceledException)
 		{

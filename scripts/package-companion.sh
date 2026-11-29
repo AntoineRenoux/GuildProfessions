@@ -262,7 +262,7 @@ if $DEPLOY; then
 	# version annoncée dont le zip n'est pas encore en ligne.
 	scp -q "$OUT"/*.zip "$VPS:/opt/guildprofessions/downloads/"
 	scp -q "$OUT/companion-manifest.json" "$VPS:/opt/guildprofessions/downloads/"
-	echo "Publié : les compagnons installés passeront en v$VERSION au démarrage ou sous 6 h."
+	echo "Publié : les compagnons installés passeront en v$VERSION au prochain lancement de WoW."
 else
 	echo "Terminé (non publié). Relance avec --deploy pour mettre à jour les compagnons."
 fi

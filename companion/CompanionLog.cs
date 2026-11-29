@@ -17,8 +17,15 @@ public static class CompanionLog
 
 	public static bool ToConsole { get; set; } = true;
 
+	/// <summary>Coupé après une désinstallation : le dossier du journal ne doit pas renaître.</summary>
+	public static bool Enabled { get; set; } = true;
+
 	public static void Write(string message)
 	{
+		if (!Enabled)
+		{
+			return;
+		}
 		var line = $"[{DateTime.Now:HH:mm:ss}] {message}";
 		if (ToConsole)
 		{
