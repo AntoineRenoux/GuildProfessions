@@ -88,7 +88,18 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 	{
 		try
 		{
-			await engine.RunAsync(_stop.Token);
+			if (await engine.RunAsync(_stop.Token))
+			{
+				// Désinstallé (WoW absent depuis 7 jours) : l'icône disparaît, le compagnon s'arrête.
+				Dispatcher.UIThread.Post(() =>
+				{
+					if (_tray is not null)
+					{
+						_tray.IsVisible = false;
+					}
+					desktop.Shutdown();
+				});
+			}
 		}
 		catch (OperationCanceledException)
 		{
