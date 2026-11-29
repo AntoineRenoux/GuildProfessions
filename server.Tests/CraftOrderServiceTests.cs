@@ -147,6 +147,62 @@ public sealed class CraftOrderServiceTests : IDisposable
 		Assert.Equal(CraftOrderStatus.Accepted, (await _db.CraftOrders.SingleAsync()).Status);
 	}
 
+	// L'addon ne garde que le dernier état en attente : « Accepter » puis « Envoyée »
+	// dans la même session arrive comme ouverte → envoyée. Le serveur rejoue l'étape manquante.
+	[Fact]
+	public async Task ApplyUpload_Should_ReplaySkippedSteps_WhenCrafterJumpsFromOpenToMailed()
+	{
+		await _roster.LinkCharacterAsync("10", "demandeur", "Nayra");
+		var crafterMember = await _roster.GetOrCreateMemberAsync("20", "artisan");
+		await _roster.LinkCharacterAsync("20", "artisan", "Thorgal");
+		await _orders.CreateFromDiscordAsync("10", "demandeur", "Thorgal", "Heaume Cœur de lion", 1, null);
+		var orderId = (await _db.CraftOrders.SingleAsync()).Id;
+
+		var warnings = await _orders.ApplyUploadAsync(crafterMember, new UploadPayload([],
+			OrderActions: [new UploadOrderAction(orderId, null, "mailed")]));
+
+		Assert.Empty(warnings);
+		Assert.Equal(CraftOrderStatus.Mailed, (await _db.CraftOrders.SingleAsync()).Status);
+		// Un seul message au demandeur : l'état final, pas chaque étape rejouée.
+		Assert.Equal("10", Assert.Single(_notifier.StatusRecipients));
+	}
+
+	// Officier et reroll artisan sur le même compte : « Accepter » puis « Reçue ».
+	[Fact]
+	public async Task ApplyUpload_Should_ReplaySkippedSteps_WhenOneAccountIsRequesterAndCrafter()
+	{
+		var member = await _roster.GetOrCreateMemberAsync("10", "joueur");
+		await _roster.LinkCharacterAsync("10", "joueur", "Nayra");
+		await _roster.LinkCharacterAsync("10", "joueur", "Thorgal");
+		await _orders.CreateFromDiscordAsync("10", "joueur", "Thorgal", "Sac en étoffe runique", 1, null);
+		var orderId = (await _db.CraftOrders.SingleAsync()).Id;
+
+		var warnings = await _orders.ApplyUploadAsync(member, new UploadPayload([],
+			OrderActions: [new UploadOrderAction(orderId, null, "done")]));
+
+		Assert.Empty(warnings);
+		Assert.Equal(CraftOrderStatus.Done, (await _db.CraftOrders.SingleAsync()).Status);
+	}
+
+	// Une étape que ce compte n'a pas le droit de faire n'est jamais rejouée à sa place.
+	[Fact]
+	public async Task ApplyUpload_Should_NotReplaySteps_TheUploaderIsNotAllowedToTake()
+	{
+		var requester = await _roster.GetOrCreateMemberAsync("10", "demandeur");
+		await _roster.LinkCharacterAsync("10", "demandeur", "Nayra");
+		await _roster.LinkCharacterAsync("20", "artisan", "Thorgal");
+		await _orders.CreateFromDiscordAsync("10", "demandeur", "Thorgal", "Heaume Cœur de lion", 1, null);
+		var orderId = (await _db.CraftOrders.SingleAsync()).Id;
+
+		// Le demandeur ne peut pas accepter à la place de l'artisan : pas de « reçue » directe.
+		var warnings = await _orders.ApplyUploadAsync(requester, new UploadPayload([],
+			OrderActions: [new UploadOrderAction(orderId, null, "done")]));
+
+		Assert.Single(warnings);
+		Assert.Equal(CraftOrderStatus.Open, (await _db.CraftOrders.SingleAsync()).Status);
+		Assert.Empty(_notifier.StatusRecipients);
+	}
+
 	#region Helper Methods
 
 	[Fact]
