@@ -123,6 +123,16 @@ for RID in win-x64 linux-x64 osx-x64 osx-arm64; do
 </dict>
 </plist>
 PLIST
+			# Scelle le paquet entier (exécutable, Info.plist, icône) d'une signature ad hoc :
+			# sans elle, macOS déclare l'app téléchargée « endommagée » au lieu de proposer
+			# « Ouvrir quand même ». (La signature Developer ID viendra avec la notarisation.)
+			if command -v codesign >/dev/null; then
+				codesign --force --deep --sign - "$BUNDLE_DIR/Guildkeep.app"
+				codesign --verify --deep --strict "$BUNDLE_DIR/Guildkeep.app" \
+					|| { echo "⚠ Guildkeep.app : signature ad hoc invalide." >&2; exit 1; }
+			else
+				echo "⚠ codesign introuvable : Guildkeep.app ne sera pas scellée (macOS la dira endommagée)." >&2
+			fi
 			;;
 		*)
 			cp "$OUT/$RID"/GuildkeepCompanion* "$BUNDLE_DIR/" ;;
