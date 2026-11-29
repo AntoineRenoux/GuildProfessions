@@ -52,12 +52,15 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 	/// artisan désigné accepte, ou le demandeur retient l'offre de <paramref name="chosenCrafter"/>.
 	/// Renvoie null si c'est permis, sinon la raison.
 	/// </summary>
-	private string? Refusal(CraftOrder order, CraftOrderStatus to, IReadOnlySet<string> identity, string? chosenCrafter)
+	private string? Refusal(CraftOrder order, CraftOrderStatus to, IReadOnlySet<string> identity, string? chosenCrafter) =>
+		Refusal(order, order.Status, to, identity, chosenCrafter);
+
+	private string? Refusal(CraftOrder order, CraftOrderStatus from, CraftOrderStatus to, IReadOnlySet<string> identity, string? chosenCrafter)
 	{
-		if (!Transitions.TryGetValue((order.Status, to), out var parties))
+		if (!Transitions.TryGetValue((from, to), out var parties))
 		{
-			return L.T($"La commande #{order.Id} est « {Label(order.Status, L)} » : impossible de la passer à « {Label(to, L)} ».",
-				$"Order #{order.Id} is \"{Label(order.Status, L)}\": it can't become \"{Label(to, L)}\".");
+			return L.T($"La commande #{order.Id} est « {Label(from, L)} » : impossible de la passer à « {Label(to, L)} ».",
+				$"Order #{order.Id} is \"{Label(from, L)}\": it can't become \"{Label(to, L)}\".");
 		}
 		var isRequester = identity.Contains(order.RequesterCharacter);
 		var isCrafter = order.CrafterCharacter is not null && identity.Contains(order.CrafterCharacter);
@@ -87,11 +90,47 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 	}
 
 	/// <summary>
+	/// Étapes pour amener la commande jusqu'à <paramref name="to"/> : la transition
+	/// directe, sinon le plus court enchaînement d'étapes actives que ce joueur a le
+	/// droit de faire une à une. L'addon ne garde que le dernier état en attente :
+	/// « Accepter » puis « Envoyée » dans la même session arrive comme ouverte → envoyée.
+	/// Renvoie null si aucun chemin n'est permis.
+	/// </summary>
+	private List<CraftOrderStatus>? StepsTo(CraftOrder order, CraftOrderStatus to, IReadOnlySet<string> identity, string? chosenCrafter)
+	{
+		var paths = new Queue<List<CraftOrderStatus>>();
+		paths.Enqueue([]);
+		var seen = new HashSet<CraftOrderStatus> { order.Status };
+		while (paths.TryDequeue(out var path))
+		{
+			var from = path.Count == 0 ? order.Status : path[^1];
+			foreach (var step in Transitions.Keys.Where(k => k.From == from).Select(k => k.To))
+			{
+				if (Refusal(order, from, step, identity, chosenCrafter) is not null)
+				{
+					continue;
+				}
+				if (step == to)
+				{
+					return [.. path, step];
+				}
+				// On ne passe que par des étapes actives (jamais par une annulation ou une fin).
+				if (IsActive(step) && seen.Add(step))
+				{
+					paths.Enqueue([.. path, step]);
+				}
+			}
+		}
+		return null;
+	}
+
+	/// <summary>
 	/// Applique une transition sans l'enregistrer : l'appelant enregistre (avec
 	/// l'incrément de version) puis envoie <paramref name="afterCommit"/>.
+	/// <paramref name="notify"/> false pour une étape rejouée : seul l'état final est annoncé.
 	/// </summary>
 	private void ApplyTransition(CraftOrder order, CraftOrderStatus to, string? chosenCrafter, bool byRequester,
-		ICollection<Func<Task>> afterCommit)
+		ICollection<Func<Task>> afterCommit, bool notify = true)
 	{
 		if (to == CraftOrderStatus.Accepted && byRequester && chosenCrafter is not null)
 		{
@@ -100,6 +139,10 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 		order.Status = to;
 		order.UpdatedUtc = DateTime.UtcNow;
 		// On prévient l'autre partie, une fois l'écriture validée.
+		if (!notify)
+		{
+			return;
+		}
 		if (byRequester)
 		{
 			afterCommit.Add(async () => await notifier.NotifyCrafterAsync(order,
@@ -314,18 +357,22 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 			{
 				continue;
 			}
-			if (Refusal(order, newStatus, identity, action.Crafter) is { } refusal)
+			var steps = StepsTo(order, newStatus, identity, action.Crafter);
+			if (steps is null)
 			{
 				// Une action déjà dépassée (commande finie entre-temps) n'est pas une erreur à signaler.
 				if (IsActive(order.Status))
 				{
-					warnings.Add(refusal);
+					warnings.Add(Refusal(order, newStatus, identity, action.Crafter)!);
 				}
 				continue;
 			}
-			var byRequester = identity.Contains(order.RequesterCharacter) &&
-				!(order.CrafterCharacter is not null && identity.Contains(order.CrafterCharacter) && newStatus != CraftOrderStatus.Done);
-			ApplyTransition(order, newStatus, action.Crafter, byRequester, afterCommit);
+			foreach (var step in steps)
+			{
+				var byRequester = identity.Contains(order.RequesterCharacter) &&
+					!(order.CrafterCharacter is not null && identity.Contains(order.CrafterCharacter) && step != CraftOrderStatus.Done);
+				ApplyTransition(order, step, action.Crafter, byRequester, afterCommit, notify: step == newStatus);
+			}
 			changed = true;
 		}
 
