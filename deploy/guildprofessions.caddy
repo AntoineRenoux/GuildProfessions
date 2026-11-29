@@ -6,11 +6,10 @@ guildkeep.warpvault.com {
 	reverse_proxy guildprofessions-server-1:8080
 }
 
-# Ancienne adresse de Guildkeep : redirigée vers la nouvelle (308 : garde la
-# méthode, les envois POST du compagnon suivent).
-gp.warpvault.com {
-	redir https://guildkeep.warpvault.com{uri} 308
-}
+# gp.warpvault.com (ancienne adresse de Guildkeep) n'est plus déclaré ici : il sert le tableau
+# de bord (projet GuildkeepDashboard, sites/guildkeep-dashboard.caddy sur le VPS), qui garde les
+# routes de Guildkeep (/api, /downloads, /join, /docs…) redirigées en 308 vers guildkeep.warpvault.com.
+# Ne pas le redéclarer : Caddy refuserait un site défini deux fois.
 
 # Ancienne page FORMER HOPE (version GuildProfessions 1.0.38), servie telle quelle
 # depuis wwwroot/formerhope ; l'API et les téléchargements passent sans réécriture.
