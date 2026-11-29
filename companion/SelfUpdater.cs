@@ -134,9 +134,14 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 					UnixFileMode.OtherRead | UnixFileMode.OtherExecute);
 			}
 
+			// Un exécutable en fichier unique lit encore son propre fichier pour charger les
+			// bibliothèques qu'il n'a pas utilisées (lancer un processus en demande plusieurs) :
+			// une fois le fichier remplacé, elles seraient introuvables. On les charge d'abord.
+			PrepareRestart();
+
 			// Windows refuse d'écraser un exe en cours d'exécution mais accepte de
 			// le renommer : on le met de côté (.old, supprimé au prochain démarrage).
-			// Sous Linux/macOS, remplacer le fichier ne gêne pas le process en cours.
+			// Sous Linux/macOS, le nouveau fichier remplace l'ancien par un renommage.
 			if (OperatingSystem.IsWindows())
 			{
 				File.Move(exePath, exePath + ".old", overwrite: true);
@@ -166,23 +171,57 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 		}
 	}
 
-	public void Restart(string[] args)
+	/// <summary>
+	/// Lance la nouvelle version puis quitte. Renvoie false (sans quitter) si le lancement
+	/// échoue : le compagnon continue alors avec la version en cours.
+	/// </summary>
+	public bool Restart(string[] args)
 	{
 		// Sous systemd, on rend la main avec un code d'échec : le service relance le binaire neuf.
 		if (Environment.GetEnvironmentVariable("INVOCATION_ID") is not null)
 		{
 			Environment.Exit(RestartExitCode);
 		}
-		var startInfo = new ProcessStartInfo(PublishedExePath()!)
+		try
 		{
-			UseShellExecute = false,
-			WorkingDirectory = baseDirectory,
-		};
-		foreach (var arg in args)
-		{
-			startInfo.ArgumentList.Add(arg);
+			var startInfo = new ProcessStartInfo(PublishedExePath()!)
+			{
+				UseShellExecute = false,
+				WorkingDirectory = baseDirectory,
+			};
+			foreach (var arg in args)
+			{
+				startInfo.ArgumentList.Add(arg);
+			}
+			Process.Start(startInfo);
 		}
-		Process.Start(startInfo);
+		catch (Exception exception)
+		{
+			SyncService.Log($"Relance après mise à jour impossible : {exception.Message}");
+			return false;
+		}
 		Environment.Exit(0);
+		return true;
+	}
+
+	/// <summary>
+	/// Lance un processus sans effet pour charger tout ce dont Process.Start a besoin,
+	/// avant que le fichier de l'exécutable soit remplacé (macOS et Linux).
+	/// </summary>
+	public static void PrepareRestart()
+	{
+		if (OperatingSystem.IsWindows())
+		{
+			return; // l'ancien fichier, renommé, reste lisible
+		}
+		try
+		{
+			using var warmUp = Process.Start(new ProcessStartInfo("/usr/bin/true") { UseShellExecute = false });
+			warmUp?.WaitForExit(5000);
+		}
+		catch (Exception exception) when (exception is System.ComponentModel.Win32Exception or InvalidOperationException)
+		{
+			// Sans /usr/bin/true : Restart retombera sur ses pieds si le lancement échoue.
+		}
 	}
 }
