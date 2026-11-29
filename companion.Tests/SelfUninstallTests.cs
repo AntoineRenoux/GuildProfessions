@@ -8,12 +8,6 @@ public sealed class SelfUninstallTests : IDisposable
 {
 	private readonly string _root = Directory.CreateTempSubdirectory("gk-uninstall-").FullName;
 
-	public SelfUninstallTests()
-	{
-		// Le journal des essais reste dans le dossier temporaire, jamais dans celui du joueur.
-		CompanionLog.Directory = Path.Combine(_root, "log");
-	}
-
 	public void Dispose() => Directory.Delete(_root, recursive: true);
 
 	private string Make(params string[] relative)
