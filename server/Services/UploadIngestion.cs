@@ -90,7 +90,7 @@ public sealed class UploadIngestion(
 				failed.Add(contributor.Module);
 			}
 		}
-		return new UploadOutcome(new UploadResult(true, await dataVersion.CurrentAsync(ct), warnings), failed);
+		return new UploadOutcome(new UploadResult(true, await dataVersion.CurrentAsync(ct), warnings, context.Deferred.Count > 0), failed);
 	}
 
 	/// <summary>

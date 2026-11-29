@@ -23,6 +23,13 @@ public sealed partial class AppDbContext
 			.HasIndex(m => m.UploadToken)
 			.IsUnique();
 
+		// Le nom d'un personnage ignore la casse : « bloodtry war » tapé sur Discord
+		// et « Bloodtry War » scanné en jeu sont le même personnage (recherches et
+		// index unique compris), sans quoi chaque source crée sa propre fiche.
+		modelBuilder.Entity<Character>()
+			.Property(c => c.Name)
+			.UseCollation("NOCASE");
+
 		modelBuilder.Entity<Character>()
 			.HasIndex(c => new { c.GuildId, c.Name })
 			.IsUnique();

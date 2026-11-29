@@ -427,6 +427,15 @@ public sealed class MultiGuildTests : IDisposable
 	}
 
 	[Fact]
+	public void CorruptState_Should_NotPreventStartup()
+	{
+		// companion-state.json tronqué par une coupure : le compagnon démarre quand même.
+		Directory.CreateDirectory(_directory);
+		File.WriteAllText(Path.Combine(_directory, "companion-state.json"), "{\"uploadHashes\": {\"a\":");
+		using var sync = new SyncService(new CompanionConfig(), new GuildStore(Path.Combine(_directory, "guildes.json")), _directory);
+	}
+
+	[Fact]
 	public void Store_Should_AddGuilds_AndUpdateOneWhoseLinkWasRegenerated()
 	{
 		var store = new GuildStore(Path.Combine(_directory, "guildes.json"));

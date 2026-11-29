@@ -98,6 +98,35 @@ public sealed class RosterServiceTests : IDisposable
 	}
 
 	[Fact]
+	public async Task ApplyUpload_Should_UpdateDiscordCharacter_WhenNameCaseDiffers()
+	{
+		// Lié sur Discord en minuscules, puis scanné en jeu avec la casse du jeu :
+		// un seul personnage, celui du membre, et pas de doublon.
+		await _roster.LinkCharacterAsync("1", "bloodtry", "bloodtry war");
+		var memberId = (await _db.Characters.SingleAsync()).MemberId;
+
+		var result = await _roster.ApplyUploadAsync(null, Payload("Bloodtry War", ("Minage", 119)));
+
+		Assert.True(result.Applied);
+		var character = await _db.Characters.Include(c => c.Professions).SingleAsync();
+		Assert.Equal(memberId, character.MemberId);
+		Assert.Equal(119, character.Professions.Single().SkillLevel);
+	}
+
+	[Fact]
+	public async Task LinkCharacter_Should_ReuseScannedCharacter_WhenNameCaseDiffers()
+	{
+		await _roster.ApplyUploadAsync(null, Payload("Bloodtry War", ("Minage", 119)));
+
+		var result = await _roster.LinkCharacterAsync("1", "bloodtry", "bloodtry war");
+
+		Assert.True(result.IsSuccess);
+		var character = await _db.Characters.SingleAsync();
+		Assert.Equal("Bloodtry War", character.Name);
+		Assert.NotNull(character.MemberId);
+	}
+
+	[Fact]
 	public async Task ApplyUpload_Should_UpdateLinkedCharacterWithoutClaiming_WhenSharedMode()
 	{
 		await _roster.LinkCharacterAsync("1", "proprietaire", "Thorgal");

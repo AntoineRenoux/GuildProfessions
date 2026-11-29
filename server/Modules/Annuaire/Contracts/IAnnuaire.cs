@@ -82,6 +82,12 @@ public interface IAnnuaire
 	/// </summary>
 	Task<UploadTokenOwner?> UploadTokenOwnerAsync(string token, CancellationToken ct = default);
 
+	/// <summary>
+	/// Token personnel du membre Discord dans la guilde courante, créé au besoin
+	/// (membre inscrit s'il est inconnu) : remis au compagnon après « Se connecter avec Discord ».
+	/// </summary>
+	Task<string> UploadTokenForAsync(string discordId, string discordName, CancellationToken ct = default);
+
 	/// <summary>Inscrit le membre Discord s'il est inconnu, met à jour son nom sinon ; renvoie son identifiant.</summary>
 	Task<int> EnsureMemberAsync(string discordId, string discordName, CancellationToken ct = default);
 

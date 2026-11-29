@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using GuildProfessions.Server.Contracts;
 using GuildProfessions.Server.Data;
 using GuildProfessions.Server.Shared;
+using GuildProfessions.Server.Shared.Modules;
 using static GuildProfessions.Server.Shared.Text;
 using static GuildProfessions.Server.Modules.Evenements.Application.EventLabels;
 using Microsoft.EntityFrameworkCore;
@@ -24,13 +25,18 @@ public sealed partial class EventService
 	public static readonly string[] Duties = ["lead", "summoner", "consumables", "repair"];
 
 	private async Task<bool> ApplyRaidNightAsync(UploadPayload payload, IReadOnlySet<string> identity, IReadOnlySet<string> officers,
-		List<string> warnings, CancellationToken ct)
+		List<string> warnings, UploadDeferrals deferred, CancellationToken ct)
 	{
 		var changed = false;
 		foreach (var reserve in payload.Reserves ?? [])
 		{
 			var guildEvent = await FindEventAsync(reserve.EventId, reserve.EventClientId, ct);
-			if (guildEvent is null || !identity.Contains(reserve.By))
+			if (guildEvent is null)
+			{
+				deferred.TargetMissing(reserve.EventId, reserve.EventClientId);
+				continue;
+			}
+			if (!identity.Contains(reserve.By))
 			{
 				continue;
 			}
@@ -58,7 +64,12 @@ public sealed partial class EventService
 		foreach (var hard in payload.HardReserves ?? [])
 		{
 			var guildEvent = await FindEventAsync(hard.EventId, hard.EventClientId, ct);
-			if (guildEvent is null || hard.ItemId <= 0)
+			if (guildEvent is null)
+			{
+				deferred.TargetMissing(hard.EventId, hard.EventClientId);
+				continue;
+			}
+			if (hard.ItemId <= 0)
 			{
 				continue;
 			}
@@ -74,7 +85,12 @@ public sealed partial class EventService
 		foreach (var duty in payload.Duties ?? [])
 		{
 			var guildEvent = await FindEventAsync(duty.EventId, duty.EventClientId, ct);
-			if (guildEvent is null || !Duties.Contains(duty.Duty))
+			if (guildEvent is null)
+			{
+				deferred.TargetMissing(duty.EventId, duty.EventClientId);
+				continue;
+			}
+			if (!Duties.Contains(duty.Duty))
 			{
 				continue;
 			}

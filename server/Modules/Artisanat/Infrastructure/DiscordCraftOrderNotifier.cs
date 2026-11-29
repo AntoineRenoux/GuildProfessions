@@ -101,7 +101,7 @@ public sealed class DiscordCraftOrderNotifier(DiscordSocketClient client, ILogge
 			var user = await client.GetUserAsync(userId);
 			if (user is not null)
 			{
-				await user.SendMessageAsync(message);
+				await user.SendMessageAsync(message, allowedMentions: AllowedMentions.None);
 			}
 		}
 		catch (Exception exception)
@@ -122,7 +122,8 @@ public sealed class DiscordCraftOrderNotifier(DiscordSocketClient client, ILogge
 		{
 			if (await client.GetChannelAsync(id) is IMessageChannel channel)
 			{
-				await channel.SendMessageAsync(message);
+				// Objet et note viennent du jeu : un « @everyone » ou une mention de rôle saisis là ne notifient personne.
+				await channel.SendMessageAsync(message, allowedMentions: AllowedMentions.None);
 			}
 		}
 		catch (Exception exception)

@@ -9,19 +9,40 @@ namespace GuildProfessions.Server.Modules.Annuaire.Application;
 /// <summary>Implémentation du contrat public <see cref="IAnnuaire"/>.</summary>
 public sealed class AnnuaireQueries(AppDbContext db, RosterService roster) : IAnnuaire
 {
+	/// <summary>
+	/// Avec le token personnel, l'envoi agit pour les personnages du membre, et
+	/// les droits d'officier viennent du rang enregistré en base. Avec le token
+	/// de guilde (présent dans tout pack téléchargé), l'identité n'est que
+	/// déclarée : aucun droit d'officier, et aucun personnage dont le membre a
+	/// pris un token personnel (lui seul agit désormais en son nom).
+	/// </summary>
 	public async Task<UploadIdentity> UploadIdentityAsync(UploadContext context, CancellationToken ct = default)
 	{
-		var characters = context.MemberId is { } memberId
-			? await db.Characters.Where(c => c.MemberId == memberId).Select(c => c.Name).ToHashSetAsync(ct)
-			: context.Payload.Characters.Select(c => c.Name).ToHashSet();
-		// Officiers reconnus en base (l'annuaire a déjà appliqué l'envoi et décidé
-		// seul de l'évolution du rang) : déclarer « officer » dans l'envoi ne suffit pas.
-		var names = characters.ToList();
-		var officers = await db.Characters
-			.Where(c => c.IsOfficer && names.Contains(c.Name))
+		if (context.MemberId is { } memberId)
+		{
+			var own = await db.Characters.Where(c => c.MemberId == memberId).Select(c => c.Name).ToHashSetAsync(ct);
+			var ownList = own.ToList();
+			// Officiers reconnus en base (l'annuaire a déjà appliqué l'envoi et décidé
+			// seul de l'évolution du rang) : déclarer « officer » dans l'envoi ne suffit pas.
+			var officers = await db.Characters
+				.Where(c => c.IsOfficer && ownList.Contains(c.Name))
+				.Select(c => c.Name)
+				.ToHashSetAsync(ct);
+			return new UploadIdentity(own, officers);
+		}
+		var declared = context.Payload.Characters.Select(c => c.Name).ToHashSet();
+		declared.ExceptWith(await ProtectedAsync(declared, ct));
+		return new UploadIdentity(declared, new HashSet<string>());
+	}
+
+	/// <summary>Personnages parmi <paramref name="names"/> dont le membre a un token personnel : le token de guilde ne peut plus agir pour eux.</summary>
+	private async Task<IReadOnlySet<string>> ProtectedAsync(IReadOnlyCollection<string> names, CancellationToken ct = default)
+	{
+		var list = names.ToList();
+		return await db.Characters
+			.Where(c => list.Contains(c.Name) && c.Member != null && c.Member.UploadToken != null)
 			.Select(c => c.Name)
 			.ToHashSetAsync(ct);
-		return new UploadIdentity(characters, officers);
 	}
 
 	public async Task<IReadOnlyList<string>> RemovableDepartedAsync(int? memberId, UploadSource source,
@@ -52,6 +73,9 @@ public sealed class AnnuaireQueries(AppDbContext db, RosterService roster) : IAn
 			.Select(m => new UploadTokenOwner(m.GuildId, m.Id))
 			.SingleOrDefaultAsync(ct);
 	}
+
+	public Task<string> UploadTokenForAsync(string discordId, string discordName, CancellationToken ct = default) =>
+		roster.GetOrCreateUploadTokenAsync(discordId, discordName, ct);
 
 	public async Task<int> EnsureMemberAsync(string discordId, string discordName, CancellationToken ct = default) =>
 		(await roster.GetOrCreateMemberAsync(discordId, discordName, ct)).Id;

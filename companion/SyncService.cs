@@ -26,9 +26,29 @@ public sealed class SyncService : IDisposable
 		_guilds = guilds;
 		_http = new HttpClient();
 		_statePath = Path.Combine(stateDirectory, "companion-state.json");
-		_state = File.Exists(_statePath)
-			? JsonSerializer.Deserialize<SyncState>(File.ReadAllText(_statePath), JsonOptions) ?? new SyncState()
-			: new SyncState();
+		_state = LoadState(_statePath);
+	}
+
+	/// <summary>
+	/// État de synchro (empreintes des envois, versions écrites). Illisible
+	/// (fichier tronqué par une coupure) : on repart de zéro, ce qui ne coûte
+	/// qu'un renvoi complet, sans danger puisque le serveur est idempotent.
+	/// </summary>
+	private static SyncState LoadState(string path)
+	{
+		if (!File.Exists(path))
+		{
+			return new SyncState();
+		}
+		try
+		{
+			return JsonSerializer.Deserialize<SyncState>(File.ReadAllText(path), JsonOptions) ?? new SyncState();
+		}
+		catch (Exception exception) when (exception is JsonException or IOException or UnauthorizedAccessException)
+		{
+			Log($"État de synchro illisible ({exception.Message}) : il est réinitialisé, tout sera renvoyé une fois.");
+			return new SyncState();
+		}
 	}
 
 	private string AddonDataPath => Path.Combine(_config.WowPath, "Interface", "AddOns", AddonInstaller.AddonFolder, "Data.lua");
@@ -101,7 +121,8 @@ public sealed class SyncService : IDisposable
 			}
 		}
 
-		var versions = exports.ToDictionary(e => e.GuildName ?? "", e => e.Version);
+		// Deux guildes peuvent porter le même nom sur le serveur (seul le slug est unique) : la dernière l'emporte.
+		var versions = exports.GroupBy(e => e.GuildName ?? "").ToDictionary(g => g.Key, g => g.Last().Version);
 		// Le contenu du fichier fait foi, pas la mémoire du compagnon : une mise à jour
 		// de l'addon (CurseForge, zip) remet un Data.lua vide qu'il faut réécrire.
 		// La signature marque les exports partiels : l'export complet suivant réécrit le fichier.
@@ -206,6 +227,14 @@ public sealed class SyncService : IDisposable
 			}
 			request.Content = new StringContent(json, Encoding.UTF8, "application/json");
 			using var response = await _http.SendAsync(request, ct);
+			if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized && guild.UploadToken.Length > 0)
+			{
+				// Token personnel refusé (membre retiré, guilde recréée) : on l'oublie, l'envoi repart au nom de la guilde.
+				_guilds.SetUploadToken(guild.Token, "", "");
+				Log($"« {Display(guild)} » : la connexion Discord n'est plus valable, reconnecte-toi avec « Se connecter avec Discord ».");
+				CompanionStatus.Shared.Fail("connexion Discord expirée, reconnecte-toi depuis le menu");
+				return false;
+			}
 			if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
 			{
 				Revoked(guild);
@@ -214,8 +243,17 @@ public sealed class SyncService : IDisposable
 			response.EnsureSuccessStatusCode();
 			var result = await response.Content.ReadFromJsonAsync<UploadResultDto>(JsonOptions, ct);
 
-			_state.UploadHashes[stateKey] = hash;
-			SaveState();
+			// Des éléments visent un événement ou une commande pas encore arrivés au serveur :
+			// l'envoi n'est pas mémorisé, il repartira au cycle suivant.
+			if (result?.Retry == true)
+			{
+				Log($"Up-sync ({reason}) vers « {Display(guild)} » : une partie attend des données d'autres joueurs, renvoi au prochain cycle.");
+			}
+			else
+			{
+				_state.UploadHashes[stateKey] = hash;
+				SaveState();
+			}
 			Log($"Up-sync ({reason}) vers « {Display(guild)} » : {upload.Payload.Characters.Count} personnage(s).");
 			foreach (var warning in result?.Warnings ?? [])
 			{
@@ -329,6 +367,13 @@ public sealed class SyncService : IDisposable
 				CompanionStatus.Shared.Synced(DateTime.Now, _awake ? CompanionState.Syncing : CompanionState.Sleeping);
 			}
 		}
+		// Un cycle en échec (Data.lua verrouillé par un antivirus, droits refusés…)
+		// ne doit pas arrêter le compagnon : on le signale et on réessaie au cycle suivant.
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			Log($"Synchro ({reason}) en échec : {exception.Message}. Nouvel essai au prochain cycle.");
+			CompanionStatus.Shared.Fail("synchro en échec, nouvel essai au prochain cycle (voir le journal)");
+		}
 		finally
 		{
 			_syncGate.Release();
@@ -389,9 +434,12 @@ public sealed class SyncService : IDisposable
 		}, ct);
 	}
 
+	// Écriture atomique : un fichier temporaire remplace l'ancien d'un coup, une coupure ne laisse jamais un état tronqué.
 	private void SaveState()
 	{
-		File.WriteAllText(_statePath, JsonSerializer.Serialize(_state, JsonOptions));
+		var temporary = _statePath + ".tmp";
+		File.WriteAllText(temporary, JsonSerializer.Serialize(_state, JsonOptions));
+		File.Move(temporary, _statePath, overwrite: true);
 	}
 
 	public static void Log(string message) => CompanionLog.Write(message);
@@ -410,5 +458,5 @@ public sealed class SyncService : IDisposable
 		public Dictionary<string, string> UploadHashes { get; init; } = [];
 	}
 
-	private sealed record UploadResultDto(bool Applied, long Version, List<string>? Warnings);
+	private sealed record UploadResultDto(bool Applied, long Version, List<string>? Warnings, bool Retry = false);
 }

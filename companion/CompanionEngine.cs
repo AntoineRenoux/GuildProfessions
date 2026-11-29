@@ -128,7 +128,47 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 		if (Config.AutoUpdate && _updater is not null && await _updater.TryUpdateAsync(ct))
 		{
+			// Verrou d'instance libéré d'abord : sinon la nouvelle version, lancée avant
+			// notre sortie, croirait qu'un compagnon tourne déjà et s'arrêterait.
+			_instanceLock?.Dispose();
+			_instanceLock = null;
 			_updater.Restart(args);
+		}
+	}
+
+	/// <summary>Guildes du poste (menu de l'icône : une connexion Discord par guilde).</summary>
+	public IReadOnlyList<GuildEntry> Guilds => GuildStore.Default().Load();
+
+	private int _loginRunning;
+
+	/// <summary>
+	/// « Se connecter avec Discord » pour une guilde : navigateur ouvert, token
+	/// personnel reçu et rangé, puis synchro pour que l'envoi parte déjà à ton nom.
+	/// </summary>
+	public async Task LoginWithDiscordAsync(GuildEntry guild, CancellationToken ct)
+	{
+		if (Interlocked.Exchange(ref _loginRunning, 1) == 1)
+		{
+			SyncService.Log("Une connexion Discord est déjà en cours : termine-la dans ton navigateur.");
+			return;
+		}
+		try
+		{
+			var result = await new DiscordLogin(GuildStore.Default(), Config.ApiBaseUrl).RunAsync(guild, DiscordLogin.OpenInBrowser, ct);
+			SyncService.Log(DiscordLogin.Describe(result, guild.Name));
+			if (result.Outcome == DiscordLogin.Outcome.Connected)
+			{
+				await SyncNowAsync(ct);
+			}
+			CompanionStatus.Shared.Touch();
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			SyncService.Log($"Connexion Discord impossible : {exception.Message}");
+		}
+		finally
+		{
+			Interlocked.Exchange(ref _loginRunning, 0);
 		}
 	}
 

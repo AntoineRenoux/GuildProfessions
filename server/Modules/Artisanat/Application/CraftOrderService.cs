@@ -270,6 +270,7 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 			var order = await FindOrderAsync(offer.OrderId, offer.OrderClientId, ct);
 			if (order is null)
 			{
+				context.Deferred.TargetMissing(offer.OrderId, offer.OrderClientId);
 				continue;
 			}
 			if (!identity.Contains(offer.Crafter))
@@ -281,6 +282,12 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 			if (known is not null && known.Withdrawn == offer.Withdrawn)
 			{
 				continue; // rien de neuf
+			}
+			// Geste en jeu plus ancien que le dernier changement connu (offre retirée sur
+			// Discord depuis) : l'ancien état du jeu ne doit pas la recréer.
+			if (known is not null && offer.At is { } at && DateTimeOffset.FromUnixTimeSeconds(at).UtcDateTime <= known.UpdatedUtc)
+			{
+				continue;
 			}
 			if (ApplyOffer(order, offer.Crafter, offer.Note, offer.Withdrawn) is null)
 			{
@@ -298,7 +305,12 @@ public sealed class CraftOrderService(AppDbContext db, IAnnuaire annuaire, IData
 		foreach (var action in payload.OrderActions ?? [])
 		{
 			var order = await FindOrderAsync(action.ServerId, action.ClientId, ct);
-			if (order is null || !Enum.TryParse<CraftOrderStatus>(action.Status, true, out var newStatus) || newStatus == order.Status)
+			if (order is null)
+			{
+				context.Deferred.TargetMissing(action.ServerId, action.ClientId);
+				continue;
+			}
+			if (!Enum.TryParse<CraftOrderStatus>(action.Status, true, out var newStatus) || newStatus == order.Status)
 			{
 				continue;
 			}

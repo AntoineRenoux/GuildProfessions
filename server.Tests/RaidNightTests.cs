@@ -48,9 +48,14 @@ public sealed class RaidNightTests : IDisposable
 		_eventId = (await _db.Events.SingleAsync()).Id;
 	}
 
-	private Task<List<string>> UploadAsync(string by, bool officer = false, List<UploadReserve>? reserves = null,
+	// Un officier envoie avec son token personnel (le token de guilde ne donne aucun droit d'officier).
+	private async Task<List<string>> UploadAsync(string by, bool officer = false, List<UploadReserve>? reserves = null,
 		List<UploadHardReserve>? hard = null, List<UploadDuty>? duties = null, List<UploadEvent>? events = null) =>
-		_events.ApplyUploadAsync(null, new UploadPayload([Char(by, officer)], Events: events, Reserves: reserves, HardReserves: hard, Duties: duties));
+		await _events.ApplyUploadAsync(officer ? await OwnerAsync(by) : null,
+			new UploadPayload([Char(by, officer)], Events: events, Reserves: reserves, HardReserves: hard, Duties: duties));
+
+	private async Task<Member?> OwnerAsync(string character) =>
+		await _db.Members.SingleOrDefaultAsync(m => m.Characters.Any(c => c.Name == character));
 
 	private UploadReserve Reserve(string character, string priority, int item, long at, string? by = null) =>
 		new(_eventId, null, character, priority, item, $"Objet {item}", by ?? character, at);

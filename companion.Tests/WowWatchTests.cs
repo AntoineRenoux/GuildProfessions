@@ -75,6 +75,37 @@ public sealed class WowWatchTests
 		Assert.Equal(["réveil", "veille"], events);
 	}
 
+	[Fact]
+	public async Task FailingStep_Should_NotStopTheWatch()
+	{
+		// Une synchro qui lève (Data.lua verrouillé…) : la veille continue et se rendort normalement.
+		var states = new Queue<bool>([true, true, false, false]);
+		var events = new List<string>();
+		using var cts = new CancellationTokenSource();
+		bool IsRunning()
+		{
+			if (states.Count == 0)
+			{
+				cts.Cancel();
+				return false;
+			}
+			return states.Dequeue();
+		}
+		var watch = new WowWatch(IsRunning, TimeSpan.FromMilliseconds(5), TimeSpan.FromMinutes(10));
+		try
+		{
+			await watch.RunAsync(
+				_ => { events.Add("réveil"); throw new IOException("Data.lua verrouillé"); },
+				_ => { events.Add("veille"); return Task.CompletedTask; },
+				_ => Task.CompletedTask,
+				cts.Token);
+		}
+		catch (OperationCanceledException)
+		{
+		}
+		Assert.Equal(["réveil", "veille"], events);
+	}
+
 	[Theory]
 	[InlineData("/Applications/World of Warcraft/_forever_/World of Warcraft.app/Contents/MacOS/World of Warcraft", "/Applications/World of Warcraft/_forever_", true)]
 	[InlineData("/Applications/World of Warcraft/_retail_/World of Warcraft.app/Contents/MacOS/World of Warcraft", "/Applications/World of Warcraft/_forever_", false)]

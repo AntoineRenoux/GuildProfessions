@@ -1,11 +1,14 @@
-local _, GP = ...
+local addonName, GP = ...
 
 -- Socle commun : données de base (SavedVariables, données du serveur, roster),
 -- identité du joueur, droits d'officier, temps et noms d'objets ou de recettes.
 -- Aucune fonctionnalité ici : chaque module (Modules.lua) s'appuie sur ce socle
 -- sans jamais appeler un autre module.
 
-GP.VERSION = "0.1.0"
+-- Version lue dans le .toc, que le script de publication renseigne (1.0.<commits>) :
+-- c'est elle que voient les officiers dans « Versions de l'addon ».
+local GetMetadata = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+GP.VERSION = (GetMetadata and GetMetadata(addonName, "Version")) or "0.1.0"
 GP.ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 -- Messages dans le chat ------------------------------------------------------------

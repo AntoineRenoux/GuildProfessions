@@ -23,7 +23,34 @@ public enum UploadSource
 /// Departed ne contient que les personnages que cet envoi a le droit de
 /// retirer (voir IAnnuaire.RemovableDepartedAsync).
 /// </summary>
-public sealed record UploadContext(int? MemberId, UploadPayload Payload, UploadSource Source, IReadOnlyList<string> Departed);
+public sealed record UploadContext(int? MemberId, UploadPayload Payload, UploadSource Source, IReadOnlyList<string> Departed)
+{
+	/// <summary>Éléments en attente de leur cible, relevés par les modules pendant l'ingestion.</summary>
+	public UploadDeferrals Deferred { get; } = new();
+}
+
+/// <summary>
+/// Un élément de l'envoi vise un objet encore local chez un autre joueur (un
+/// événement ou une commande créés en jeu, connus par leur ClientId, que le
+/// compagnon de leur auteur n'a pas encore envoyés). Il ne peut pas être
+/// appliqué maintenant : la réponse le signale (UploadResult.Retry) pour que
+/// le compagnon ne mémorise pas cet envoi et le renvoie au cycle suivant.
+/// Une cible connue par son id serveur et introuvable (supprimée, autre
+/// guilde) n'est pas en attente : rien ne la fera apparaître.
+/// </summary>
+public sealed class UploadDeferrals
+{
+	public int Count { get; private set; }
+
+	/// <summary>Cible introuvable : en attente seulement si elle n'est connue que par son ClientId.</summary>
+	public void TargetMissing(int? serverId, string? clientId)
+	{
+		if (serverId is null && !string.IsNullOrEmpty(clientId))
+		{
+			Count++;
+		}
+	}
+}
 
 /// <summary>
 /// Part d'un module dans l'ingestion d'un envoi. L'orchestrateur appelle

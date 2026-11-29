@@ -1,5 +1,5 @@
 title: l'app compagnon
-description: L'app compagnon de Guildkeep : synchronisation automatique entre le jeu et la guilde, token personnel facultatif, et le canal manuel par copier-coller.
+description: L'app compagnon de Guildkeep : synchronisation automatique entre le jeu et la guilde, connexion Discord en un clic, et le canal manuel par copier-coller.
 lead: [[Un addon n'a pas accès au réseau : GuildkeepCompanion fait le pont entre ton jeu et ta guilde, tout seul, en arrière-plan. Sans lui, une chaîne à copier-coller fait le même travail à la main.||An addon can't reach the network: GuildkeepCompanion bridges your game and your guild, by itself, in the background. Without it, a copy-and-paste string does the same job by hand.]]
 ---
 <section>
@@ -35,19 +35,19 @@ lead: [[Un addon n'a pas accès au réseau : GuildkeepCompanion fait le pont ent
 </section>
 
 <section>
-<h2 id="token">[[Le token personnel (facultatif)||The personal token (optional)]]</h2>
+<h2 id="discord">[[Se connecter avec Discord (requis pour les officiers)||Sign in with Discord (required for officers)]]</h2>
 <div class="rights">{who:self}</div>
-<p>[[Le pack fonctionne sans rien régler : il envoie tes données au nom de la guilde. Le token personnel ajoute deux choses : tes personnages relevés sont <strong>reliés à ton compte Discord</strong> automatiquement, et ton <strong>rang d'officier</strong> est reconnu sur Discord. Il est donc conseillé aux officiers.||The pack works with nothing to set: it sends your data on the guild's behalf. The personal token adds two things: your scanned characters are <strong>linked to your Discord account</strong> automatically, and your <strong>officer rank</strong> is recognized on Discord. So it's recommended for officers.]]</p>
+<p>[[Le pack fonctionne sans rien régler : il envoie tes données au nom de la guilde. Connecter le compagnon à ton compte Discord ajoute trois choses : tes personnages relevés sont <strong>reliés à ton compte</strong> automatiquement, ton <strong>rang d'officier</strong> est reconnu, et tes <strong>actions d'officier faites en jeu</strong> (corriger la présence, modifier l'événement d'un autre, réserver d'office…) sont acceptées par le serveur. Sans connexion, elles sont refusées : le pack circule dans toute la guilde, il ne peut donc donner aucun droit d'officier. <strong>Elle est requise pour les officiers</strong>, conseillée à tous.||The pack works with nothing to set: it sends your data on the guild's behalf. Connecting the companion to your Discord account adds three things: your scanned characters are <strong>linked to your account</strong> automatically, your <strong>officer rank</strong> is recognized, and your <strong>officer actions made in game</strong> (fixing attendance, editing someone else's event, hard reserves…) are accepted by the server. Without it they're refused: the pack is shared across the whole guild, so it can't grant any officer right. <strong>It's required for officers</strong>, recommended for everyone.]]</p>
 <div class="howto">
-	<h3><span class="where">Discord + PC</span>[[Tutoriel : ajouter ton token personnel||Tutorial: add your personal token]]</h3>
+	<h3><span class="where">PC</span>[[Tutoriel : connecter le compagnon à Discord||Tutorial: connect the companion to Discord]]</h3>
 	<ol class="steps">
-		<li>[[Sur Discord, tape {d:/gkeep token||/gkeep token}. Le bot te répond, à toi seul, avec une longue suite de caractères.||On Discord, type {d:/gkeep token||/gkeep token}. The bot replies, to you only, with a long string of characters.]]</li>
-		<li>[[Ouvre le fichier <code>config.json</code> du dossier Guildkeep (celui du compagnon) avec un éditeur de texte.||Open the <code>config.json</code> file in the Guildkeep folder (the companion's) with a text editor.]]</li>
-		<li>[[Colle le token entre les guillemets de <code>"uploadToken": ""</code>, enregistre.||Paste the token between the quotes of <code>"uploadToken": ""</code>, save.]]</li>
-		<li>[[Relance le compagnon, puis fais un {g:/reload} en jeu pour déclencher un envoi.||Restart the companion, then {g:/reload} in game to trigger an upload.]]</li>
+		<li>[[Clique l'icône Guildkeep (zone de notification sous Windows, barre des menus sur Mac), puis <strong>Se connecter avec Discord</strong>. Avec plusieurs guildes, une ligne par guilde.||Click the Guildkeep icon (notification area on Windows, menu bar on Mac), then <strong>Se connecter avec Discord</strong> (sign in with Discord). With several guilds, one line per guild.]]</li>
+		<li>[[Ton navigateur s'ouvre sur Discord : vérifie que c'est bien le compte que tu utilises sur le serveur de ta guilde, puis clique <strong>Autoriser</strong>.||Your browser opens on Discord: check it's the account you use on your guild's server, then click <strong>Authorize</strong>.]]</li>
+		<li>[[La page affiche « Compagnon connecté » : ferme-la. Le menu de l'icône montre désormais « Connecté à Discord : ton nom ». C'est tout, rien à copier.||The page shows "Compagnon connecté" (companion connected): close it. The icon's menu now shows "Connecté à Discord: your name". That's it, nothing to copy.]]</li>
 	</ol>
 </div>
-{warn}<p>[[Ce token agit en ton nom : ne le partage jamais, ne le colle pas dans un salon public.||This token acts on your behalf: never share it, never paste it in a public channel.]]</p>{/warn}
+{tip}<p>[[Une fois connecté, <strong>tes personnages sont protégés</strong> : le pack de la guilde ne peut plus envoyer en leur nom, seul ton compagnon connecté le peut. Sur un autre PC, connecte aussi son compagnon.||Once connected, <strong>your characters are protected</strong>: the guild pack can no longer send on their behalf, only your connected companion can. On another PC, connect its companion too.]]</p>{/tip}
+<p>[[Sans icône (Linux sans bureau, mode console) : lance le compagnon avec <code>--discord-login</code>, ou tape {d:/gkeep token||/gkeep token} sur Discord et colle le token reçu dans <code>config.json</code>, sous <code>"uploadToken"</code>.||Without an icon (Linux without a desktop, console mode): start the companion with <code>--discord-login</code>, or type {d:/gkeep token||/gkeep token} on Discord and paste the token you get into <code>config.json</code>, as <code>"uploadToken"</code>.]]</p>
 </section>
 
 <section>

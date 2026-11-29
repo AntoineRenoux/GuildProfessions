@@ -62,6 +62,7 @@ public sealed partial class EventService(AppDbContext db, IAnnuaire annuaire, ID
 			var guildEvent = await FindEventAsync(signup.EventId, signup.EventClientId, ct);
 			if (guildEvent is null)
 			{
+				context.Deferred.TargetMissing(signup.EventId, signup.EventClientId);
 				continue;
 			}
 			if (!identity.Contains(signup.Character))
@@ -78,6 +79,7 @@ public sealed partial class EventService(AppDbContext db, IAnnuaire annuaire, ID
 			var guildEvent = await FindEventAsync(placement.EventId, placement.EventClientId, ct);
 			if (guildEvent is null)
 			{
+				context.Deferred.TargetMissing(placement.EventId, placement.EventClientId);
 				continue;
 			}
 			if (!CanManage(guildEvent, placement.By, identity, officers))
@@ -89,7 +91,7 @@ public sealed partial class EventService(AppDbContext db, IAnnuaire annuaire, ID
 			changed |= ApplyPlacement(guildEvent, placement);
 		}
 
-		changed |= await ApplyRaidNightAsync(payload, identity, officers, warnings, ct);
+		changed |= await ApplyRaidNightAsync(payload, identity, officers, warnings, context.Deferred, ct);
 
 		if (changed)
 		{

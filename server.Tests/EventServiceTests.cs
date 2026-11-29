@@ -81,8 +81,8 @@ public sealed class EventServiceTests : IDisposable
 		Assert.Single(refused);
 
 		// Un officier (reconnu par l'annuaire) peut ; une modification plus ancienne arrivée ensuite n'écrase rien.
-		await _roster.PromoteOfficerAsync("3", "Elaria Brume");
-		await _events.ApplyUploadAsync(null, new UploadPayload([Char("Elaria Brume", officer: true)],
+		var officer = await _roster.PromoteOfficerAsync("3", "Elaria Brume");
+		await _events.ApplyUploadAsync(officer, new UploadPayload([Char("Elaria Brume", officer: true)],
 			Events: [NewEvent("Elaria Brume", 200, "Repaire d'Onyxia", null, id)]));
 		await _events.ApplyUploadAsync(null, new UploadPayload([Char("Thorgal Marteau")],
 			Events: [NewEvent("Thorgal Marteau", 150, "Ancien titre", null, id)]));
@@ -151,6 +151,40 @@ public sealed class EventServiceTests : IDisposable
 
 		Assert.Single(refused);
 		Assert.NotEqual("Piraté", (await _db.Events.SingleAsync()).Title);
+	}
+
+	[Fact]
+	public async Task RealOfficerName_ThroughTheGuildToken_Should_GrantNothing()
+	{
+		await _events.ApplyUploadAsync(null, new UploadPayload([Char("Thorgal Marteau")], Events: [NewEvent("Thorgal Marteau", 100)]));
+		var id = (await _db.Events.SingleAsync()).Id;
+		await _roster.PromoteOfficerAsync("3", "Elaria Brume");
+
+		// Le pack (token de guilde) circule : y mettre le nom d'un vrai officier ne donne pas ses droits.
+		var refused = await _events.ApplyUploadAsync(null, new UploadPayload([Char("Elaria Brume", officer: true)],
+			Events: [NewEvent("Elaria Brume", 300, "Piraté", null, id)]));
+
+		Assert.Single(refused);
+		Assert.NotEqual("Piraté", (await _db.Events.SingleAsync()).Title);
+	}
+
+	[Fact]
+	public async Task CharacterWithAPersonalToken_Should_BeOutOfReachOfTheGuildToken()
+	{
+		await _events.ApplyUploadAsync(null, new UploadPayload([Char("Thorgal Marteau")], Events: [NewEvent("Thorgal Marteau", 100)]));
+		var id = (await _db.Events.SingleAsync()).Id;
+		await _roster.LinkCharacterAsync("7", "nayra", "Nayra Solen");
+		await _roster.GetOrCreateUploadTokenAsync("7", "nayra");
+
+		// Nayra a pris son token personnel : le pack ne peut plus l'inscrire ni modifier son personnage.
+		var signup = await _events.ApplyUploadAsync(null, new UploadPayload([Char("Nayra Solen")],
+			Signups: [new UploadSignup(id, null, "Nayra Solen", null, "tank", null, "no", null, 500)]));
+		var roster = await _roster.ApplyUploadAsync(null, new UploadPayload([new UploadCharacter("Nayra Solen", "ROGUE", null, null, null, 12, [])]));
+
+		Assert.Single(signup);
+		Assert.Empty(await _db.EventSignups.ToListAsync());
+		Assert.Contains(roster.Warnings, w => w.Contains("Se connecter avec Discord"));
+		Assert.NotEqual(12, (await _db.Characters.SingleAsync(c => c.Name == "Nayra Solen")).Level);
 	}
 
 	[Fact]

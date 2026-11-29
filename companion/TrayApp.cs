@@ -19,6 +19,8 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 	private TrayIcon? _tray;
 	private NativeMenuItem? _status;
 	private NativeMenuItem? _autoStart;
+	private NativeMenu? _menu;
+	private readonly List<NativeMenuItem> _discordItems = [];
 
 	public override void OnFrameworkInitializationCompleted()
 	{
@@ -53,6 +55,7 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		quit.Click += async (_, _) => await QuitAsync(desktop);
 
 		var menu = new NativeMenu();
+		_menu = menu;
 		menu.Items.Add(_status);
 		menu.Items.Add(new NativeMenuItemSeparator());
 		menu.Items.Add(syncNow);
@@ -69,11 +72,53 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 			IsVisible = true,
 		};
 		TrayIcon.SetIcons(this, [_tray]);
+		RefreshDiscordItems();
 		CompanionStatus.Shared.Changed += () => Dispatcher.UIThread.Post(Refresh);
+	}
+
+	/// <summary>
+	/// Une ligne par guilde, sous l'état : « Se connecter avec Discord » tant que
+	/// le compagnon n'est pas relié au compte du joueur, puis le compte relié.
+	/// </summary>
+	private void RefreshDiscordItems()
+	{
+		if (_menu is null)
+		{
+			return;
+		}
+		foreach (var item in _discordItems)
+		{
+			_menu.Items.Remove(item);
+		}
+		_discordItems.Clear();
+		var guilds = engine.Guilds;
+		foreach (var guild in guilds)
+		{
+			var suffix = guilds.Count > 1 && guild.Name.Length > 0 ? $" · {guild.Name}" : "";
+			NativeMenuItem item;
+			if (guild.UploadToken.Length > 0)
+			{
+				var who = guild.DiscordName.Length > 0 ? guild.DiscordName : "ton compte";
+				item = new NativeMenuItem { Header = $"Connecté à Discord : {who}{suffix}", IsEnabled = false };
+			}
+			else
+			{
+				item = new NativeMenuItem { Header = $"Se connecter avec Discord{suffix}" };
+				var target = guild;
+				item.Click += (_, _) => _ = Task.Run(() => engine.LoginWithDiscordAsync(target, _stop.Token));
+			}
+			_discordItems.Add(item);
+		}
+		// Juste après l'état et son séparateur.
+		for (var i = 0; i < _discordItems.Count; i++)
+		{
+			_menu.Items.Insert(2 + i, _discordItems[i]);
+		}
 	}
 
 	private void Refresh()
 	{
+		RefreshDiscordItems();
 		if (_status is not null)
 		{
 			_status.Header = CompanionStatus.Shared.Summary();

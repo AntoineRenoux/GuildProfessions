@@ -212,6 +212,13 @@ public sealed class RosterService(AppDbContext db, IDataVersion dataVersion, Bot
 				character = new Character { Name = uploaded.Name, MemberId = member?.Id, Source = DataSource.Addon };
 				db.Characters.Add(character);
 			}
+			else if (member is null && await db.Members.AnyAsync(m => m.Id == character.MemberId && m.UploadToken != null, ct))
+			{
+				// Le membre a pris un token personnel : seul son compagnon met à jour ce personnage.
+				warnings.Add(L.T($"{uploaded.Name} est relié à un compte Discord : envoi au nom de la guilde ignoré pour ce personnage. Sur ce PC, clique « Se connecter avec Discord » dans le menu de l'icône du compagnon.",
+					$"{uploaded.Name} is linked to a Discord account: upload on the guild's behalf ignored for this character. On this PC, click \"Se connecter avec Discord\" (sign in with Discord) in the companion's tray menu."));
+				continue;
+			}
 			else if (member is not null && character.MemberId is not null && character.MemberId != member.Id)
 			{
 				warnings.Add(L.T($"{uploaded.Name} est lié à un autre membre : envoi ignoré pour ce personnage.", $"{uploaded.Name} is linked to another member: upload ignored for this character."));

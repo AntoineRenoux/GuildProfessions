@@ -19,6 +19,14 @@ public static class Program
 		{
 			return exitCode;
 		}
+		// --discord-login : connexion Discord sans icône (mode console, Linux sans bureau).
+		if (args.Contains("--discord-login"))
+		{
+			foreach (var guild in engine.Guilds.Where(g => g.UploadToken.Length == 0))
+			{
+				engine.LoginWithDiscordAsync(guild, CancellationToken.None).GetAwaiter().GetResult();
+			}
+		}
 		if (!console)
 		{
 			try

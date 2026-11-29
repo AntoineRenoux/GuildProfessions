@@ -8,8 +8,10 @@ public sealed record GuildEntry
 	public string Name { get; init; } = "";
 	public string Token { get; init; } = "";
 	public string ApiBaseUrl { get; init; } = "";
-	/// <summary>Token personnel facultatif (/gkeep token), propre à cette guilde.</summary>
+	/// <summary>Token personnel, propre à cette guilde : reçu par « Se connecter avec Discord » (ou collé depuis /gkeep token).</summary>
 	public string UploadToken { get; init; } = "";
+	/// <summary>Compte Discord relié par « Se connecter avec Discord » (affiché dans le menu de l'icône).</summary>
+	public string DiscordName { get; init; } = "";
 }
 
 /// <summary>
@@ -90,6 +92,18 @@ public sealed class GuildStore(string path)
 		if (index >= 0 && guilds[index].Name != name)
 		{
 			guilds[index] = guilds[index] with { Name = name };
+			Save(guilds);
+		}
+	}
+
+	/// <summary>Token personnel reçu (ou retiré, avec des chaînes vides) pour la guilde de ce token de pack.</summary>
+	public void SetUploadToken(string guildToken, string uploadToken, string discordName)
+	{
+		var guilds = Load();
+		var index = guilds.FindIndex(g => g.Token == guildToken);
+		if (index >= 0)
+		{
+			guilds[index] = guilds[index] with { UploadToken = uploadToken, DiscordName = discordName };
 			Save(guilds);
 		}
 	}
