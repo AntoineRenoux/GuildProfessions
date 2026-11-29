@@ -10,6 +10,8 @@
 #   installés pour se mettre à jour seuls (exécutable et addon).
 #
 # Usage : scripts/package-companion.sh [--deploy] [--curseforge]
+# Publier passe normalement par GitHub Actions (workflow « Publication », depuis main) ;
+# en local, --deploy et --curseforge refusent tout autre commit qu'origin/main.
 #   --deploy     : envoie zips + manifeste sur le VPS → mise à jour auto des compagnons.
 #   --curseforge : publie aussi Guildkeep-addon.zip sur CurseForge (saveur WoW: Forever).
 #                  Jeton : variable CURSEFORGE_TOKEN ou fichier ~/.config/guildkeep/curseforge-token ;
@@ -19,6 +21,13 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=garde-fous-publication.sh
+source scripts/garde-fous-publication.sh
+
+# macOS (dont les machines de GitHub Actions) : pas de sha256sum, shasum fait pareil.
+if ! command -v sha256sum >/dev/null; then
+	sha256sum() { shasum -a 256 "$@"; }
+fi
 
 SITE_URL="${GP_SITE_URL:-https://guildkeep.warpvault.com}"
 VPS="${GP_VPS:-root@195.200.15.142}"
@@ -48,6 +57,10 @@ fi
 
 # Version monotone : 1.0.<nombre de commits>. Un commit = une version plus récente.
 VERSION="1.0.$(git rev-list --count HEAD)"
+if $DEPLOY || $CURSEFORGE; then
+	exiger_origin_main
+	exiger_version_plus_recente "$VERSION" "$SITE_URL"
+fi
 if [ -n "$(git status --porcelain -- companion addon)" ]; then
 	echo "⚠ companion/ ou addon/ a des modifications non commitées : commite d'abord, sinon la version $VERSION ne correspondra pas au code." >&2
 	exit 1

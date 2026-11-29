@@ -1,0 +1,86 @@
+# Vérifications de chaque PR et de main : rien n'est fusionné si un test échoue.
+# Les noms des tâches (Serveur, Compagnon, Addon, Documentation) sont ceux exigés
+# par la protection de main.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  # Rejouée par le workflow « Publication » avant toute mise en ligne.
+  workflow_call:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  server:
+    name: Serveur
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      # Inclut l'architecture des modules, la traduction et la taille des commandes Discord.
+      - run: dotnet test server.Tests --nologo
+
+  companion:
+    name: Compagnon
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test companion.Tests --nologo
+      # Le compagnon doit se construire pour chaque système publié (fichier unique).
+      - name: Construire pour Windows, Linux et macOS
+        run: |
+          for RID in win-x64 linux-x64 osx-x64 osx-arm64; do
+            dotnet publish companion -c Release -r "$RID" --self-contained \
+              -p:PublishSingleFile=true -o "out/$RID" --nologo -v quiet
+          done
+
+  addon:
+    name: Addon
+    runs-on: ubuntu-latest
+    env:
+      LUA_VERSION: 5.5.1
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        id: lua
+        with:
+          path: ~/lua
+          key: lua-${{ env.LUA_VERSION }}
+      # Même version que sur les postes de développement (Ubuntu ne fournit pas la 5.5).
+      - name: Compiler Lua ${{ env.LUA_VERSION }}
+        if: steps.lua.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL "https://www.lua.org/ftp/lua-$LUA_VERSION.tar.gz" | tar xz
+          make -C "lua-$LUA_VERSION" linux
+          mkdir -p ~/lua && cp "lua-$LUA_VERSION/src/lua" ~/lua/
+      - run: ~/lua/lua addon-tests/run.lua
+
+  docs:
+    name: Documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Les pages publiées (server/wwwroot/docs) doivent être celles générées depuis tools/docs/src.
+      - run: python3 tools/docs/build.py
+      - name: Pages de documentation à jour
+        run: |
+          if ! git diff --quiet -- server/wwwroot/docs; then
+            echo "::error::server/wwwroot/docs n'est pas à jour : lance python3 tools/docs/build.py et commite le résultat."
+            git diff --stat -- server/wwwroot/docs
+            exit 1
+          fi

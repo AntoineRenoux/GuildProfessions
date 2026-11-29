@@ -41,14 +41,21 @@ Création du bot (une fois) : [discord.com/developers/applications](https://disc
 `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=134268928`
 (envoyer des messages, intégrer des liens, joindre des fichiers, gérer les pseudos). Au-delà de 100 serveurs, Discord exige la vérification du bot.
 
+## Vérifications automatiques (CI)
+
+Chaque PR et chaque commit sur `main` passent par GitHub Actions (`.github/workflows/ci.yml`) : tests du serveur (dont l'architecture des modules et la taille des commandes Discord), du compagnon (et sa construction pour Windows, Linux et macOS), de l'addon (Lua 5.5), et pages de documentation à jour (`python3 tools/docs/build.py` commité). `main` n'accepte une fusion que si tout est vert.
+
 ## Publier une version
 
-```bash
-scripts/package-companion.sh --deploy
-```
+Toujours depuis `main`, par GitHub Actions : **Actions → Publication → Run workflow**, puis approuver dans l'environnement `production`. Le workflow rejoue toute la CI, puis :
 
-Commiter, puis lancer cette commande. La version vaut `1.0.<nombre de commits>`. Le script publie l'addon, l'exécutable du compagnon `GuildkeepCompanion` (mise à jour automatique) et les packs modèles, que le serveur personnalise pour chaque guilde. Les compagnons installés se mettent à jour au démarrage ou sous 6 h, addon compris.
+- empaquette et publie l'addon et le compagnon sur le VPS (`scripts/package-companion.sh --deploy`, version `1.0.<nombre de commits>`) — et sur CurseForge si la case est cochée ;
+- redéploie le serveur (`scripts/deploy-server.sh` : remplace `server/` dans `/docker/guildprofessions` et reconstruit le conteneur, sans toucher au `docker-compose.yml` du VPS), puis vérifie `/healthz` et l'enregistrement des commandes Discord.
 
-CurseForge : `scripts/package-companion.sh --deploy --curseforge` publie aussi l'addon sur CurseForge (saveur WoW: Forever, version de jeu 1.60.1). Le jeton d'API et l'identifiant du projet se lisent dans `~/.config/guildkeep/curseforge-token` et `curseforge-project-id` (ou les variables `CURSEFORGE_TOKEN` et `CURSEFORGE_PROJECT_ID`), jamais dans le dépôt. Textes de la fiche : [`docs/curseforge.md`](docs/curseforge.md). Si l'appli CurseForge remplace le dossier de l'addon, le compagnon réécrit `Data.lua` à la synchro suivante.
+Une seule publication à la fois. Les compagnons installés se mettent à jour, addon compris, au prochain lancement de WoW.
 
-Mac : le compagnon n'est pas notarisé, macOS demande une autorisation au premier lancement (expliquée dans le pack et sur le site).
+Garde-fous (aussi en local) : `--deploy`, `--curseforge` et `deploy-server.sh` refusent tout autre commit qu'`origin/main` à jour et sans modification, et une version plus ancienne que celle en ligne (`GP_ALLOW_ANY_COMMIT=1` lève le premier, en urgence seulement).
+
+Configuration une fois pour toutes (Settings du dépôt) : environnement `production` avec approbation obligatoire, secrets `VPS_SSH_KEY` (clé SSH dédiée au déploiement) et `VPS_KNOWN_HOSTS` (`ssh-keyscan 195.200.15.142`), et pour CurseForge `CURSEFORGE_TOKEN` et la variable `CURSEFORGE_PROJECT_ID`. Détail en tête de `.github/workflows/publication.yml`. Textes de la fiche CurseForge : [`docs/curseforge.md`](docs/curseforge.md).
+
+Mac : le compagnon n'est pas encore notarisé, macOS demande une autorisation au premier lancement (expliquée dans le pack et sur le site).
