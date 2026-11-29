@@ -235,17 +235,24 @@ public sealed partial class GkeepRaidModule
 			}
 			// Les inscrits liés à Discord sont mentionnés, les autres cités par leur nom.
 			var names = new List<string>();
+			var mentioned = new HashSet<ulong>();
 			foreach (var character in targets.Characters)
 			{
 				var discordId = await annuaire.DiscordIdOfCharacterAsync(character);
 				names.Add(discordId is null ? character : $"<@{discordId}>");
+				if (ulong.TryParse(discordId, out var userId))
+				{
+					mentioned.Add(userId);
+				}
 			}
 			var e = targets.Event;
 			var text = l.T(
 				$"⏰ **{e.Title}** — <t:{e.StartsAt}:F> (<t:{e.StartsAt}:R>)\nInscrits : {string.Join(", ", names.Distinct())}",
 				$"⏰ **{e.Title}** — <t:{e.StartsAt}:F> (<t:{e.StartsAt}:R>)\nSigned up: {string.Join(", ", names.Distinct())}") +
 				(string.IsNullOrWhiteSpace(message) ? "" : $"\n> {message.Trim()}");
-			await Context.Channel.SendMessageAsync(Text.Ellipsize(text, 2000), allowedMentions: AllowedMentions.All);
+			// Seuls les inscrits sont notifiés : un « @everyone » ou une mention de rôle dans le titre ou le mot ajouté ne le sont pas.
+			await Context.Channel.SendMessageAsync(Text.Ellipsize(text, 2000),
+				allowedMentions: new AllowedMentions { UserIds = mentioned.ToList() });
 			await FollowupAsync(l.T($"Rappel envoyé à {targets.Characters.Count} inscrit(s).", $"Reminder sent to {targets.Characters.Count} player(s)."), ephemeral: true);
 		}
 

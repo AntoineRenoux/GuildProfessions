@@ -544,7 +544,7 @@ GP.Modules.Define("communication", "ui", function(ctx)
 				text = "Les plus récentes en haut ; un point vert marque une annonce non lue. Clique pour la lire en entier (elle passe alors en lue)." },
 			{ prepare = Section("announcements"), target = function() return panel and panel.new end, title = "Nouveau",
 				text = "Les officiers rédigent une annonce (titre, texte), partent d'un modèle (« Appliquer », ou « Enregistrer comme modèle ») et peuvent la lier à un événement. {event}, {date} et {guild} sont remplacés.",
-				hint = "Réservé aux officiers." },
+				hint = "Réservé aux officiers, avec un compagnon connecté à Discord (« Se connecter avec Discord »)." },
 			{ prepare = Section("announcements"), target = function() return panel and panel.edit end, title = "Modifier et Retirer",
 				text = "Les officiers corrigent ou retirent l'élément affiché ; sur un objectif, « Clore » ou « Rouvrir ».", hint = "Réservé aux officiers." },
 			{ prepare = Section("handbook"), target = function() return panel and panel.body end, title = "La charte",

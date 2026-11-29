@@ -25,6 +25,9 @@ public static class Endpoints
 	{
 		app.MapGet("/healthz", () => Results.Ok(new { status = "ok" }));
 
+		// Connexion du compagnon avec Discord (le joueur n'a aucun token à copier).
+		app.MapCompanionLogin();
+
 		// Manifeste de version du compagnon (écrit à côté des zips par
 		// scripts/package-companion.sh) : public, il ne contient que versions, URLs et empreintes.
 		app.MapGet("/api/v1/companion/manifest", (IWebHostEnvironment env) => Manifest(env, "companion-manifest.json"));

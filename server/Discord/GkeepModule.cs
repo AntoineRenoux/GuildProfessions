@@ -118,17 +118,21 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 		await FollowupAsync(result.Message + nicknameNote, ephemeral: true);
 	}
 
-	[SlashCommand("token", "Your personal token for the companion app (optional)")]
+	[SlashCommand("token", "Your personal token, for a companion without a tray menu (advanced)")]
 	[RequireRegisteredGuild]
 	public async Task TokenAsync()
 	{
 		await DeferAsync(ephemeral: true);
 		var token = await roster.GetOrCreateUploadTokenAsync(DiscordId, Context.User.Username);
 		await FollowupAsync(l.T(
-			"Ton token personnel pour l'app compagnon (facultatif : le pack de la guilde fonctionne sans). " +
-				$"À coller dans son `config.json` sous `uploadToken`, ne le partage pas :\n```\n{token}\n```",
-			"Your personal token for the companion app (optional: the guild pack works without it). " +
-				$"Paste it into its `config.json` as `uploadToken`, and keep it private:\n```\n{token}\n```"), ephemeral: true);
+			"Le plus simple : clique **Se connecter avec Discord** dans le menu de l'icône du compagnon, il s'occupe de tout. " +
+				"Sinon (compagnon sans icône, Linux sans bureau), voici ton token personnel. Une fois pris, le pack de la guilde " +
+				"ne peut plus envoyer au nom de tes personnages : colle-le tout de suite dans le `config.json` du compagnon " +
+				$"sous `uploadToken`, ne le partage pas :\n```\n{token}\n```",
+			"The easy way: click **Se connecter avec Discord** (sign in with Discord) in the companion's tray menu, it does everything. " +
+				"Otherwise (companion without a tray icon, Linux without a desktop), here is your personal token. Once taken, the guild pack " +
+				"can no longer upload on behalf of your characters: paste it right away into the companion's `config.json` " +
+				$"as `uploadToken`, and keep it private:\n```\n{token}\n```"), ephemeral: true);
 	}
 
 	// ---- Canal manuel, sans app compagnon -----------------------------------------------

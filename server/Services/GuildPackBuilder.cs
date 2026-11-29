@@ -22,7 +22,11 @@ public sealed class GuildPackBuilder(IWebHostEnvironment env, IConfiguration con
 
 	public const string TemplatePrefix = "Guildkeep-AllInOne-";
 
-	public string ApiBaseUrl => (config["Api:PublicUrl"] is { Length: > 0 } url ? url : "https://guildkeep.warpvault.com").TrimEnd('/');
+	public string ApiBaseUrl => PublicApiUrl(config);
+
+	/// <summary>Adresse publique de l'API (Api:PublicUrl), sans barre finale.</summary>
+	public static string PublicApiUrl(IConfiguration config) =>
+		(config["Api:PublicUrl"] is { Length: > 0 } url ? url : "https://guildkeep.warpvault.com").TrimEnd('/');
 
 	public string? TemplatePath(string platform)
 	{

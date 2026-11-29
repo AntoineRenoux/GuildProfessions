@@ -1,6 +1,7 @@
 using GuildProfessions.Server.Contracts;
 using GuildProfessions.Server.Data;
 using GuildProfessions.Server.Services;
+using GuildProfessions.Server.Shared.Modules;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Xunit;
@@ -105,6 +106,35 @@ public sealed class CraftRequestTests : IDisposable
 		// Plus d'offre possible sur une demande expirée.
 		await _roster.LinkCharacterAsync("20", "alchi", "Thorgal Marteau");
 		Assert.False((await _orders.OfferFromDiscordAsync("20", id, false, null, null)).IsSuccess);
+	}
+
+	[Fact]
+	public async Task Offer_Should_StayWithdrawn_WhenTheGameResendsAnOlderOffer()
+	{
+		var id = await OpenRequestAsync();
+		await _roster.LinkCharacterAsync("20", "thorgal", "Thorgal Marteau");
+		var madeAt = DateTimeOffset.UtcNow.ToUnixTimeSeconds() - 60;
+		var fromGame = new UploadOffer(id, null, "Thorgal Marteau", null, false, madeAt);
+		await _orders.ApplyUploadAsync(null, new UploadPayload([Char("Thorgal Marteau")], Offers: [fromGame]));
+		Assert.True((await _orders.OfferFromDiscordAsync("20", id, true, null, null)).IsSuccess);
+
+		// Le jeu renvoie son ancien état (offre faite avant le retrait sur Discord) : il ne la recrée pas.
+		await _orders.ApplyUploadAsync(null, new UploadPayload([Char("Thorgal Marteau")], Offers: [fromGame]));
+
+		Assert.True((await _db.CraftOffers.SingleAsync()).Withdrawn);
+		Assert.Equal(1, _notifier.Offers);
+	}
+
+	[Fact]
+	public async Task Upload_Should_AskForRetry_OnlyWhenTheTargetIsStillLocalElsewhere()
+	{
+		var pending = await _modules.Ingestion.IngestAsync(null, new UploadPayload([Char("Thorgal Marteau")],
+			Offers: [new UploadOffer(null, "pas-encore-envoyee", "Thorgal Marteau", null, false)]), UploadSource.GuildToken);
+		var gone = await _modules.Ingestion.IngestAsync(null, new UploadPayload([Char("Thorgal Marteau")],
+			Offers: [new UploadOffer(9999, null, "Thorgal Marteau", null, false)]), UploadSource.GuildToken);
+
+		Assert.True(pending.Result.Retry);
+		Assert.False(gone.Result.Retry);
 	}
 
 	[Fact]

@@ -1226,7 +1226,7 @@ GP.Modules.Define("events", "ui", function(ctx)
 			{ target = Detail("reminder"), title = "Me rappeler",
 				text = "Une alerte quelques minutes avant chaque événement où tu as répondu Présent ou Peut-être. Règle le nombre de minutes à côté, ou /gkeep rappel 30 (off pour couper)." },
 			{ target = Detail("edit"), title = "Modifier et annuler",
-				text = "L'organisateur et les officiers modifient l'événement ou l'annulent (Rétablir le remet).", hint = "Réservé à l'organisateur et aux officiers." },
+				text = "L'organisateur et les officiers modifient l'événement ou l'annulent (Rétablir le remet).", hint = "Réservé à l'organisateur et aux officiers. Un officier qui modifie l'événement d'un autre a besoin d'un compagnon connecté à Discord (menu de l'icône : « Se connecter avec Discord »)." },
 		},
 	})
 	ctx:AddTab({

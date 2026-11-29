@@ -65,6 +65,9 @@ public sealed class CompanionStatus
 		Changed?.Invoke();
 	}
 
+	/// <summary>Quelque chose d'affiché a changé sans changer d'état (connexion Discord) : l'icône se rafraîchit.</summary>
+	public void Touch() => Changed?.Invoke();
+
 	/// <summary>Une ligne lisible : ce qui se passe, et l'heure de la dernière synchro.</summary>
 	public string Summary()
 	{

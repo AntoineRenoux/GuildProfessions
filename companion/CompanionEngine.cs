@@ -248,6 +248,42 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 	}
 
+	/// <summary>Guildes du poste (menu de l'icône : une connexion Discord par guilde).</summary>
+	public IReadOnlyList<GuildEntry> Guilds => GuildStore.Default().Load();
+
+	private int _loginRunning;
+
+	/// <summary>
+	/// « Se connecter avec Discord » pour une guilde : navigateur ouvert, token
+	/// personnel reçu et rangé, puis synchro pour que l'envoi parte déjà à ton nom.
+	/// </summary>
+	public async Task LoginWithDiscordAsync(GuildEntry guild, CancellationToken ct)
+	{
+		if (Interlocked.Exchange(ref _loginRunning, 1) == 1)
+		{
+			SyncService.Log("Une connexion Discord est déjà en cours : termine-la dans ton navigateur.");
+			return;
+		}
+		try
+		{
+			var result = await new DiscordLogin(GuildStore.Default(), Config.ApiBaseUrl).RunAsync(guild, DiscordLogin.OpenInBrowser, ct);
+			SyncService.Log(DiscordLogin.Describe(result, guild.Name));
+			if (result.Outcome == DiscordLogin.Outcome.Connected)
+			{
+				await SyncNowAsync(ct);
+			}
+			CompanionStatus.Shared.Touch();
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			SyncService.Log($"Connexion Discord impossible : {exception.Message}");
+		}
+		finally
+		{
+			Interlocked.Exchange(ref _loginRunning, 0);
+		}
+	}
+
 	public Task SyncNowAsync(CancellationToken ct) =>
 		_sync is null || !WowFound ? Task.CompletedTask : _sync.SyncNowAsync(ct);
 

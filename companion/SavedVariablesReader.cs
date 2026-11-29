@@ -396,7 +396,7 @@ public static class SavedVariablesReader
 		return actions.Count == 0 ? null : actions;
 	}
 
-	// GuildkeepDB.orderOffers : [« commande|artisan »] = { order, crafter, note, withdrawn }
+	// GuildkeepDB.orderOffers : [« commande|artisan »] = { order, crafter, note, withdrawn, at }
 	private static List<UploadOffer>? ReadOffers(LuaTable? table)
 	{
 		var offers = new List<UploadOffer>();
@@ -407,8 +407,8 @@ public static class SavedVariablesReader
 				continue;
 			}
 			offers.Add(int.TryParse(order, out var orderId)
-				? new UploadOffer(orderId, null, crafter, offer.GetString("note"), offer.GetBool("withdrawn"))
-				: new UploadOffer(null, order, crafter, offer.GetString("note"), offer.GetBool("withdrawn")));
+				? new UploadOffer(orderId, null, crafter, offer.GetString("note"), offer.GetBool("withdrawn"), offer.GetLong("at"))
+				: new UploadOffer(null, order, crafter, offer.GetString("note"), offer.GetBool("withdrawn"), offer.GetLong("at")));
 		}
 		return offers.Count == 0 ? null : offers;
 	}

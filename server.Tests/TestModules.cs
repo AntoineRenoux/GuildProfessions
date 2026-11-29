@@ -101,13 +101,15 @@ internal static class ModuleUploadShortcuts
 
 	/// <summary>
 	/// Officier reconnu par l'annuaire : le membre déclare le rang avec son token
-	/// personnel (seul canal qui le donne). Le token de guilde ne suffit pas.
+	/// personnel (seul canal qui le donne). Le token de guilde ne suffit pas, ni
+	/// pour le rang ni pour les droits : les envois d'officier passent par ce membre.
 	/// </summary>
-	public static async Task PromoteOfficerAsync(this RosterService roster, string discordId, string character)
+	public static async Task<Member> PromoteOfficerAsync(this RosterService roster, string discordId, string character)
 	{
 		var member = await roster.GetOrCreateMemberAsync(discordId, discordId);
 		await roster.ApplyUploadAsync(member, new UploadPayload(
 			[new UploadCharacter(character, "MAGE", null, null, null, 60, [], Officer: true)]));
+		return member;
 	}
 
 	/// <summary>Communication d'un envoi ; les publications Discord partent aussitôt.</summary>

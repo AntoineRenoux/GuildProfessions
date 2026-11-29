@@ -48,10 +48,11 @@ public sealed class AttendanceTests : IDisposable
 	private static Dictionary<string, int> Everyone(int minutes, params string[] except) =>
 		Raiders.Where(r => !except.Contains(r)).ToDictionary(r => r, _ => minutes);
 
-	private Task<List<string>> Upload(string by, bool officer = false, List<UploadRaid>? raids = null, List<UploadRaidLoot>? loot = null,
+	// Un officier envoie avec son token personnel (le token de guilde ne donne aucun droit d'officier).
+	private async Task<List<string>> Upload(string by, bool officer = false, List<UploadRaid>? raids = null, List<UploadRaidLoot>? loot = null,
 		List<UploadAttendanceCorrection>? corrections = null, List<UploadLootCorrection>? lootCorrections = null) =>
-		_attendance.ApplyUploadAsync(null, new UploadPayload([Char(by, officer)], Raids: raids, Loot: loot,
-			AttendanceCorrections: corrections, LootCorrections: lootCorrections));
+		await _attendance.ApplyUploadAsync(officer ? await _db.Members.SingleOrDefaultAsync(m => m.Characters.Any(c => c.Name == by)) : null,
+			new UploadPayload([Char(by, officer)], Raids: raids, Loot: loot, AttendanceCorrections: corrections, LootCorrections: lootCorrections));
 
 	[Fact]
 	public async Task Observers_Should_MergeIntoOneRaid_KeepingTheLongestPresence()

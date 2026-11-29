@@ -226,7 +226,8 @@ namespace GuildProfessions.Server.Migrations
 
                     b.Property<string>("Name")
                         .IsRequired()
-                        .HasColumnType("TEXT");
+                        .HasColumnType("TEXT")
+                        .UseCollation("NOCASE");
 
                     b.Property<string>("RaceFile")
                         .HasColumnType("TEXT");

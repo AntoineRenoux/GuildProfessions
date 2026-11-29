@@ -30,22 +30,35 @@ public sealed class WowWatch(Func<bool> isWowRunning, TimeSpan checkEvery, TimeS
 			if (now && !running)
 			{
 				running = true;
-				await onStarted(ct);
+				await GuardAsync(onStarted, "lancement de WoW", ct);
 				nextPoll = _now() + pollEvery;
 			}
 			else if (!now && running)
 			{
 				running = false;
 				nextPoll = DateTime.MaxValue;
-				await onStopped(ct);
+				await GuardAsync(onStopped, "fermeture de WoW", ct);
 			}
 			else if (running && _now() >= nextPoll)
 			{
-				await onPoll(ct);
+				await GuardAsync(onPoll, "poll périodique", ct);
 				nextPoll = _now() + pollEvery;
 			}
 		}
 		while (await timer.WaitForNextTickAsync(ct));
+	}
+
+	// Une étape en échec est journalisée : la veille continue, l'étape suivante réessaiera.
+	private static async Task GuardAsync(Func<CancellationToken, Task> step, string name, CancellationToken ct)
+	{
+		try
+		{
+			await step(ct);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			SyncService.Log($"Étape « {name} » en échec : {exception.Message}");
+		}
 	}
 
 	// Une énumération des processus qui échoue ne doit ni réveiller ni endormir le compagnon à tort.

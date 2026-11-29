@@ -420,6 +420,7 @@ local function BuildExport(payload)
 		offers[#offers + 1] = {
 			orderId = orderId, orderClientId = (not orderId) and entry.order or nil,
 			crafter = entry.crafter, note = entry.note, withdrawn = entry.withdrawn and true or false,
+			at = entry.at,
 		}
 	end
 	payload.orders, payload.orderActions, payload.offers = orders, orderActions, offers

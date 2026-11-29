@@ -412,6 +412,18 @@ function Game:BuildEnv()
 		end
 	end
 
+	-- Métadonnées du .toc (« ## Version: … »), comme le jeu les lit.
+	api.C_AddOns = {
+		GetAddOnMetadata = function(_, field)
+			for line in io.lines(game.options.addonDir .. "/Guildkeep.toc") do
+				local key, value = line:match("^##%s*([^:]+):%s*(.-)%s*$")
+				if key == field then
+					return value
+				end
+			end
+		end,
+	}
+
 	-- Temps
 	api.GetServerTime = function() return game.now end
 	api.GetTime = function() return game.clock end

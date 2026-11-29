@@ -139,7 +139,9 @@ public sealed record UploadOffer(
 	string? OrderClientId,
 	string Crafter,
 	string? Note,
-	bool Withdrawn);
+	bool Withdrawn,
+	// Heure (secondes Unix, heure du serveur de jeu) du geste en jeu : un changement plus récent fait sur Discord l'emporte.
+	long? At = null);
 
 /// <summary>Création ou modification d'un événement en jeu (la plus récente, d'après At, gagne).</summary>
 public sealed record UploadEvent(

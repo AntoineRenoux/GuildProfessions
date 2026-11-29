@@ -461,7 +461,7 @@ GP.Modules.Define("attendance", "ui", function(ctx)
 				text = "Pour un joueur : ses raids (présent, absent, excusé) et son butin. Pour un raid : les présents avec leurs minutes, et les objets épiques ou mieux reçus.",
 				hint = "Choisis d'abord un joueur ou un raid." },
 			{ target = function() return panel and panel.addButton end, title = "Corrections des officiers",
-				text = "Sur un raid, un officier marque un joueur Présent, Absent ou Excusé (hors calcul), ajoute un oubli avec « Marquer présent », et annule ou rétablit un objet. Le relevé d'origine n'est jamais effacé.",
+				text = "Sur un raid, un officier marque un joueur Présent, Absent ou Excusé (hors calcul), ajoute un oubli avec « Marquer présent », et annule ou rétablit un objet. Le relevé d'origine n'est jamais effacé. Pour que le serveur retienne ces corrections, le compagnon de l'officier doit être connecté à Discord (menu de l'icône : « Se connecter avec Discord »).",
 				hint = "Réservé aux officiers, dans la vue Raids." },
 		},
 	})
