@@ -130,7 +130,7 @@ local function BuildPanel()
 
 	local title = panel:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
 	title:SetPoint("TOPLEFT", 16, -16)
-	title:SetText("Guildkeep — modules")
+	title:SetText("Guildkeep — modules  |cff999999v" .. GP.VERSION .. "|r")
 	local hint = panel:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
 	hint:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -8)
 	hint:SetText("Coche les modules que tu veux utiliser. " .. RELOAD_HINT)

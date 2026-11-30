@@ -347,7 +347,8 @@ function GP.RefreshUI()
 		M.Protect(current.refresh)
 	end
 	local guild = GP.GetPlayerGuildName()
-	mainFrame.guildLine:SetText(guild and ("<" .. guild .. ">  ·  gestion de guilde") or "gestion de guilde")
+	local line = guild and ("<" .. guild .. ">  ·  gestion de guilde") or "gestion de guilde"
+	mainFrame.guildLine:SetText(line .. "  ·  v" .. GP.VERSION)
 	UpdateTabBadges()
 	UpdateBanner()
 end
