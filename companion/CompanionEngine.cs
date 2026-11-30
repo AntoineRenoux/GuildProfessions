@@ -50,7 +50,7 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		_packDirectory = baseDirectory;
 		_configPath = Path.Combine(baseDirectory, "config.json");
 
-		SyncService.Log($"Guildkeep Companion v{SelfUpdater.CurrentVersion.ToString(3)} : le pont entre ta guilde et l'addon.");
+		SyncService.Log($"Guildkeep Companion v{SelfUpdater.DisplayVersion} : le pont entre ta guilde et l'addon.");
 		SelfUpdater.CleanupPreviousVersion();
 		Config = CompanionConfig.LoadOrCreate(_configPath);
 

@@ -87,7 +87,7 @@ public sealed class CompanionStatus
 	/// <summary>Infobulle de l'icône (courte : Windows la coupe à 127 caractères).</summary>
 	public string ToolTip()
 	{
-		var text = "Guildkeep · " + Summary();
+		var text = $"Guildkeep v{SelfUpdater.DisplayVersion} · " + Summary();
 		return text.Length > 120 ? text[..119] + "…" : text;
 	}
 }

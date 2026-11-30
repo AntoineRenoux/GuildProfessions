@@ -31,6 +31,9 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 	public static Version CurrentVersion =>
 		Assembly.GetEntryAssembly()?.GetName().Version ?? new Version(0, 0, 0);
 
+	/// <summary>Version affichée (menu, infobulle, journal) : « 1.0.42 ».</summary>
+	public static string DisplayVersion => CurrentVersion.ToString(3);
+
 	public static bool IsNewer(string candidate, Version current) =>
 		Version.TryParse(candidate, out var parsed) && Normalize(parsed) > Normalize(current);
 

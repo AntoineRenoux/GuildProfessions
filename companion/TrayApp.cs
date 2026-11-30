@@ -54,8 +54,11 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		var quit = new NativeMenuItem { Header = "Quitter Guildkeep" };
 		quit.Click += async (_, _) => await QuitAsync(desktop);
 
+		var version = new NativeMenuItem { Header = $"Guildkeep compagnon v{SelfUpdater.DisplayVersion}", IsEnabled = false };
+
 		var menu = new NativeMenu();
 		_menu = menu;
+		menu.Items.Add(version);
 		menu.Items.Add(_status);
 		menu.Items.Add(new NativeMenuItemSeparator());
 		menu.Items.Add(syncNow);
@@ -110,9 +113,10 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 			_discordItems.Add(item);
 		}
 		// Juste après l'état et son séparateur.
+		var first = _menu.Items.IndexOf(_status!) + 2;
 		for (var i = 0; i < _discordItems.Count; i++)
 		{
-			_menu.Items.Insert(2 + i, _discordItems[i]);
+			_menu.Items.Insert(first + i, _discordItems[i]);
 		}
 	}
 
