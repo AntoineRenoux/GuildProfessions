@@ -75,6 +75,9 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 				"`/gkeep home show` your dashboard: events, announcements, orders, attendance and onboarding\n" +
 				"`/gkeep profile show` a player's profile · `edit` roles, availability, note · `arrivals` arrivals and departures · `versions` addon versions (officer)\n" +
 				"`/gkeep welcome status` your onboarding checklist · `done` / `undo` a step · `list` and `remind` newcomers (officer)"))
+			.AddField(l.T("Un problème ?", "Something wrong?"), l.T(
+				"`/gkeep bug` envoie un ticket à l'équipe · dans l'addon et le menu du compagnon, **Signaler un bug** joint aussi les journaux",
+				"`/gkeep bug` sends a report to the team · in the addon and the companion menu, **Signaler un bug** (report a bug) also attaches the logs"))
 			.AddField(l.T("En jeu", "In game"), l.T(
 				"Installe le pack de la guilde depuis le lien donné par un administrateur : l'addon s'ouvre avec `/gkeep` ou par l'onglet dans la fenêtre de guilde.",
 				"Install your guild's pack from the link an admin shares: open the addon with `/gkeep` or from the tab in the guild window."));
@@ -212,6 +215,43 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 		[InputLabel("Exported string / Chaîne exportée")]
 		[ModalTextInput("payload", TextInputStyle.Paragraph, placeholder: "GP1!...", maxLength: 4000)]
 		public string Payload { get; set; } = "";
+	}
+
+	// ---- Signaler un bug ---------------------------------------------------------------------
+
+	[SlashCommand("bug", "Report a bug to the Guildkeep team")]
+	[RequireRegisteredGuild]
+	public async Task BugAsync() =>
+		await RespondWithModalAsync<BugModal>("gk_bug_modal", modifyModal: modal =>
+			modal.WithTitle(l.T("Signaler un bug", "Report a bug")));
+
+	[ModalInteraction("gk_bug_modal", ignoreGroupNames: true)]
+	[RequireRegisteredGuild]
+	public async Task HandleBugAsync(BugModal modal)
+	{
+		await DeferAsync(ephemeral: true);
+		// Depuis Discord, pas de journaux à joindre : ceux du jeu et du PC partent avec le bouton de l'addon ou du compagnon.
+		var outcome = await services.GetRequiredService<BugReports>().SubmitAsync(guildContext.Required,
+			new BugReportInput(modal.Description, "discord", Reporter: $"{Context.User.Username} ({DiscordId})"));
+		await FollowupAsync(outcome switch
+		{
+			BugReportOutcome.Empty => l.T("Ticket vide : décris le problème en quelques mots.", "Empty report: describe the problem in a few words."),
+			BugReportOutcome.TooMany => l.T("Beaucoup de tickets envoyés par la guilde cette heure-ci : réessaie un peu plus tard.",
+				"Your guild sent a lot of reports this hour: try again a bit later."),
+			_ => l.T("Merci, ton ticket est parti à l'équipe Guildkeep. Pour joindre les journaux du jeu et du compagnon, " +
+					"utilise plutôt **Signaler un bug** dans l'addon (`/gkeep`) ou dans le menu de l'icône du compagnon.",
+				"Thanks, your report was sent to the Guildkeep team. To attach the game and companion logs, " +
+					"use **Signaler un bug** (report a bug) in the addon (`/gkeep`) or in the companion's tray menu instead."),
+		}, ephemeral: true);
+	}
+
+	public sealed class BugModal : IModal
+	{
+		public string Title => "Guildkeep";
+
+		[InputLabel("What went wrong? / Que s'est-il passé ?")]
+		[ModalTextInput("description", TextInputStyle.Paragraph, maxLength: BugReports.MaxDescriptionLength)]
+		public string Description { get; set; } = "";
 	}
 
 	internal static string Clip(string text, int max) => Text.Ellipsize(text, max);

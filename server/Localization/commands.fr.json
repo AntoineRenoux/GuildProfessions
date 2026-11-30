@@ -10,6 +10,10 @@
 			"name": "aide",
 			"description": "Ce que fait Guildkeep et comment s'en servir"
 		},
+		"bug": {
+			"name": "bug",
+			"description": "Signaler un bug à l'équipe Guildkeep"
+		},
 		"link": {
 			"name": "lier",
 			"description": "Lier un de tes personnages à ton compte Discord",

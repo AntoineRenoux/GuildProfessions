@@ -123,6 +123,41 @@ local function OpenExportDialog()
 	dialog:Show()
 end
 
+-- Signaler un bug ------------------------------------------------------------------------------
+-- Un champ texte ; le ticket part avec le journal de l'addon et celui du
+-- compagnon, envoyé par le compagnon au prochain /reload (ou déconnexion).
+
+local function OpenBugReportDialog()
+	local dialog = UI.TextDialog()
+	UI.SetWindowTitle(dialog, "Signaler un bug")
+	dialog.hint:SetText("Explique le problème : ce que tu faisais, ce qui s'est passé. Les journaux de l'addon et du compagnon sont joints.")
+	dialog.editBox:SetScript("OnTextChanged", nil)
+	dialog.editBox:SetText("")
+	dialog.status:SetText("")
+	dialog.actionButton:SetText("Envoyer")
+	dialog.actionButton:Show()
+	local saved = false
+	dialog.actionButton:SetScript("OnClick", function()
+		if saved then
+			-- Le compagnon lit les SavedVariables, que WoW n'écrit qu'au rechargement.
+			ReloadUI()
+			return
+		end
+		local ok, err = GP.ReportBug(dialog.editBox:GetText())
+		if ok then
+			saved = true
+			dialog.editBox:SetText("")
+			dialog.actionButton:SetText("/reload")
+			dialog.status:SetText(Paint(COLOR.positive, "Merci ! Le compagnon l'enverra au prochain /reload ou à la déconnexion."))
+		else
+			dialog.status:SetText(Paint(COLOR.negative, err or "échec"))
+		end
+	end)
+	dialog:Show()
+	dialog.editBox:SetFocus()
+end
+GP.OpenBugReportDialog = OpenBugReportDialog
+
 -- Fenêtre principale ---------------------------------------------------------------------------
 
 local function UpdateBanner()
@@ -197,7 +232,12 @@ local function CreateMainFrame()
 	exportButton:SetPoint("LEFT", importButton, "RIGHT", 4, 0)
 	exportButton:SetText("Exporter")
 	exportButton:SetScript("OnClick", OpenExportDialog)
-	frame.importButton, frame.exportButton = importButton, exportButton
+	local bugButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
+	bugButton:SetSize(120, 22)
+	bugButton:SetPoint("LEFT", exportButton, "RIGHT", 4, 0)
+	bugButton:SetText("Signaler un bug")
+	bugButton:SetScript("OnClick", OpenBugReportDialog)
+	frame.importButton, frame.exportButton, frame.bugButton = importButton, exportButton, bugButton
 
 	-- « ? » : rejoue le tutoriel de l'onglet affiché.
 	frame.helpButton = CreateFrame("Button", nil, frame, "UIPanelButtonTemplate")
@@ -218,7 +258,7 @@ local function CreateMainFrame()
 	frame.helpButton:SetScript("OnLeave", GameTooltip_Hide)
 
 	frame.banner = Label(frame, nil, "GameFontHighlightSmall", COLOR.muted)
-	frame.banner:SetPoint("LEFT", exportButton, "RIGHT", 12, 0)
+	frame.banner:SetPoint("LEFT", bugButton, "RIGHT", 12, 0)
 	frame.banner:SetPoint("RIGHT", -12, 0)
 	frame.banner:SetJustifyH("RIGHT")
 	frame.banner:SetWordWrap(false)

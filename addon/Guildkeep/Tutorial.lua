@@ -440,6 +440,11 @@ T.Register("welcome", {
 			text = "Sans l'app compagnon, les données passent par une chaîne de texte : « Exporter » te donne la tienne à envoyer sur Discord (/gkeep import), « Importer » charge celle de la guilde (/gkeep export).",
 		},
 		{
+			target = function() local f = GP.UI.GetMainFrame(); return f and f.bugButton end,
+			title = "Signaler un bug",
+			text = "Quelque chose ne marche pas ? Décris-le ici : le ticket part à l'équipe Guildkeep avec les journaux de l'addon et du compagnon, au prochain /reload. Aussi : /gkeep bug en jeu ou sur Discord, et « Signaler un bug… » dans le menu de l'icône du compagnon.",
+		},
+		{
 			target = function() local f = GP.UI.GetMainFrame(); return f and f.banner end,
 			title = "L'état des données",
 			text = "Ici, la date des données de la guilde. Avec l'app compagnon, elles se mettent à jour toutes seules à chaque /reload ou connexion.",

@@ -34,6 +34,7 @@ public static class GuildkeepServices
 		services.AddScoped<ExportBuilder>();
 		services.AddHttpClient();
 		services.AddSingleton<CompanionLogin>();
+		services.AddScoped<BugReports>();
 
 		services.AddAnnuaireModule();
 		services.AddArtisanatModule();

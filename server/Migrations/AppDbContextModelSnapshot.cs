@@ -163,6 +163,65 @@ namespace GuildProfessions.Server.Migrations
                     b.ToTable("AttendanceCorrections");
                 });
 
+            modelBuilder.Entity("GuildProfessions.Server.Data.BugReport", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("AddonVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Character")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ClientId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("CompanionVersion")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ForwardedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("GuildId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("GuildName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Log")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperatingSystem")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reporter")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CreatedUtc");
+
+                    b.HasIndex("GuildId", "ClientId")
+                        .IsUnique();
+
+                    b.ToTable("BugReports");
+                });
+
             modelBuilder.Entity("GuildProfessions.Server.Data.CatalogRecipe", b =>
                 {
                     b.Property<int>("Id")

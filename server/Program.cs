@@ -19,6 +19,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 // Noyau partagé, guildes, orchestrateurs et un enregistrement par module (Modules/{Module}/{Module}Module.cs).
 builder.Services.AddGuildkeep();
 builder.Services.AddSingleton<NicknameSync>();
+builder.Services.AddSingleton<IBugReportNotifier, BugReportNotifier>();
 
 builder.Services.AddSingleton(new DiscordSocketClient(new DiscordSocketConfig
 {

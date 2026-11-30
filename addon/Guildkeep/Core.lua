@@ -15,6 +15,48 @@ GP.ICON = "Interface\\Icons\\INV_Misc_Gear_01"
 
 function GP.Chat(text)
 	print("|cff33ff99Guildkeep|r — " .. text)
+	GP.Log(text)
+end
+
+-- Journal de l'addon ------------------------------------------------------------------
+-- Messages du chat et erreurs, gardés dans les SavedVariables (GuildkeepDB.log)
+-- pour être joints à un ticket « Signaler un bug ». Une ligne commence par sa
+-- date (« 2026-11-30 10:00:00 … ») ; seuls les 7 derniers jours sont gardés.
+
+GP.LOG_DAYS = 7
+GP.LOG_MAX_LINES = 500
+local pendingLog = {} -- lignes écrites avant le chargement des SavedVariables
+
+local function TrimLog(log)
+	local since = date("%Y-%m-%d", time() - GP.LOG_DAYS * 86400)
+	local first = 1
+	while log[first] and (log[first]:sub(1, 10) < since) do
+		first = first + 1
+	end
+	first = math.max(first, #log - GP.LOG_MAX_LINES + 1)
+	if first > 1 then
+		local kept = {}
+		for i = first, #log do
+			kept[#kept + 1] = log[i]
+		end
+		return kept
+	end
+	return log
+end
+
+function GP.Log(text)
+	-- Codes de couleur et liens retirés : le journal se lit hors du jeu.
+	local plain = tostring(text):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|H.-|h(.-)|h", "%1")
+	local line = date("%Y-%m-%d %H:%M:%S") .. " " .. plain
+	if type(GuildkeepDB) == "table" and type(GuildkeepDB.log) == "table" then
+		local log = GuildkeepDB.log
+		log[#log + 1] = line
+		if #log > GP.LOG_MAX_LINES + 50 then
+			GuildkeepDB.log = TrimLog(log)
+		end
+	else
+		pendingLog[#pendingLog + 1] = line
+	end
 end
 
 -- Temps ------------------------------------------------------------------------------
@@ -42,6 +84,14 @@ function GP.InitDB()
 	GuildkeepDB = GuildkeepDB or {}
 	GuildkeepDB.characters = GuildkeepDB.characters or {}
 	GuildkeepDB.importedByGuild = GuildkeepDB.importedByGuild or {}
+	GuildkeepDB.log = type(GuildkeepDB.log) == "table" and GuildkeepDB.log or {}
+	for _, line in ipairs(pendingLog) do
+		GuildkeepDB.log[#GuildkeepDB.log + 1] = line
+	end
+	pendingLog = {}
+	GuildkeepDB.log = TrimLog(GuildkeepDB.log)
+	GuildkeepDB.bugReports = type(GuildkeepDB.bugReports) == "table" and GuildkeepDB.bugReports or {}
+	GP.PurgeBugReports()
 	-- Ancienne version : un seul import, rangé désormais sous sa guilde.
 	local legacy = GuildkeepDB.importedServerData
 	if legacy then
@@ -50,6 +100,60 @@ function GP.InitDB()
 		end
 		GuildkeepDB.importedServerData = nil
 	end
+end
+
+-- Signaler un bug -------------------------------------------------------------------------
+-- L'addon n'a pas de réseau : le ticket est rangé dans GuildkeepDB.bugReports
+-- avec le journal de l'addon, et le compagnon l'envoie (avec son propre
+-- journal) dès que WoW écrit les SavedVariables (/reload, déconnexion).
+
+GP.BUG_REPORT_MAX = 4000
+GP.BUG_REPORT_KEEP_DAYS = 30
+local bugCounter = 0
+
+-- Le compagnon garde la trace de ce qu'il a envoyé ; l'addon oublie ses tickets au bout de 30 jours.
+function GP.PurgeBugReports()
+	local reports = GuildkeepDB and GuildkeepDB.bugReports
+	if type(reports) ~= "table" then
+		return
+	end
+	local limit = GP.Now() - GP.BUG_REPORT_KEEP_DAYS * 86400
+	local kept = {}
+	for _, report in ipairs(reports) do
+		if type(report) == "table" and (report.at or 0) >= limit then
+			kept[#kept + 1] = report
+		end
+	end
+	GuildkeepDB.bugReports = kept
+end
+
+-- Range un ticket ; rend true, ou nil et la raison.
+function GP.ReportBug(text)
+	text = text and strtrim(text) or ""
+	if text == "" then
+		return nil, "Décris le problème en quelques mots."
+	end
+	if #text > GP.BUG_REPORT_MAX then
+		text = text:sub(1, GP.BUG_REPORT_MAX)
+	end
+	GP.Log("Ticket « Signaler un bug » enregistré.")
+	local log = {}
+	for i, line in ipairs(TrimLog(GuildkeepDB.log or {})) do
+		log[i] = line
+	end
+	bugCounter = bugCounter + 1
+	local character = GP.GetPlayerFullName()
+	local reports = GuildkeepDB.bugReports
+	reports[#reports + 1] = {
+		id = ("%s-%d-%d"):format((character or "?"):gsub("%s", ""), GP.Now(), bugCounter),
+		text = text,
+		at = GP.Now(),
+		character = character,
+		guild = GP.GetPlayerGuildName(),
+		version = GP.VERSION,
+		log = log,
+	}
+	return true
 end
 
 -- Identité du joueur -------------------------------------------------------------------
