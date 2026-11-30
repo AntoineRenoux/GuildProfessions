@@ -420,6 +420,11 @@ T.Register("welcome", {
 			text = "Guildkeep réunit les outils de ta guilde : métiers, commandes de craft, événements, présence, quêtes et communication. Ce petit tour te montre chaque bouton ; tu peux le passer à tout moment.",
 		},
 		{
+			target = function() local f = GP.UI.GetMainFrame(); return f and f.guildLine end,
+			title = "Ta guilde et ta version",
+			text = "Sous le titre : ta guilde et la version de l'addon. L'app compagnon le tient à jour à chaque lancement du jeu ; pour vérifier sans attendre, « Rechercher des mises à jour » dans le menu de son icône, puis /reload.",
+		},
+		{
 			target = function() local f = GP.UI.GetMainFrame(); return f and f.Tabs and f.Tabs[1] end,
 			title = "Les onglets",
 			text = "Un onglet par module, en bas de la fenêtre. Un chiffre entre parenthèses signale ce qui t'attend (commande à traiter, événement sans réponse, annonce non lue).",
