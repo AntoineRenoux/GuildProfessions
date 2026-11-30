@@ -175,15 +175,18 @@ public sealed class SyncService : IDisposable
 		foreach (var file in SavedVariablesFiles())
 		{
 			UploadPayload? payload;
+			string content;
 			try
 			{
-				payload = SavedVariablesReader.BuildPayload(await ReadWithRetryAsync(file, ct));
+				content = await ReadWithRetryAsync(file, ct);
+				payload = SavedVariablesReader.BuildPayload(content);
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{
 				Log($"Lecture de {file} impossible : {exception.Message}");
 				continue;
 			}
+			sent |= await SendAddonBugReportsAsync(content, guilds, ct);
 			if (payload is null)
 			{
 				continue;
@@ -266,6 +269,57 @@ public sealed class SyncService : IDisposable
 			Log($"Up-sync en échec vers « {Display(guild)} » : {exception.Message}");
 			return false;
 		}
+	}
+
+	/// <summary>Garde au plus ce nombre de tickets de l'addon déjà envoyés (l'addon oublie les siens au bout de 30 jours).</summary>
+	private const int SentBugReportsKept = 200;
+
+	/// <summary>
+	/// Tickets « Signaler un bug » écrits dans l'addon : envoyés une seule fois,
+	/// avec le journal de l'addon et celui du compagnon. Un envoi raté repart au cycle suivant.
+	/// </summary>
+	private async Task<bool> SendAddonBugReportsAsync(string content, List<GuildEntry> guilds, CancellationToken ct)
+	{
+		List<AddonBugReport> reports;
+		try
+		{
+			reports = BugReports.ReadAddonReports(content);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			Log($"Tickets de l'addon illisibles : {exception.Message}");
+			return false;
+		}
+		var sent = false;
+		foreach (var report in reports.Where(r => !_state.SentBugReports.Contains(r.Id)))
+		{
+			if (BugReports.GuildFor(guilds, report.Guild) is not { } guild)
+			{
+				continue;
+			}
+			try
+			{
+				var result = await BugReports.SendAsync(_http, ApiUri(guild, ""), guild,
+					BugReports.FromAddon(report, guild, DateTime.Now), ct);
+				Log($"Ticket de l'addon ({report.Character ?? "?"}) : {BugReports.Describe(result)}");
+				// Refusé pour de bon (vide) ou parti : on ne le renvoie plus.
+				if (result is BugReportResult.Sent or BugReportResult.Empty)
+				{
+					_state.SentBugReports.Add(report.Id);
+					if (_state.SentBugReports.Count > SentBugReportsKept)
+					{
+						_state.SentBugReports.RemoveRange(0, _state.SentBugReports.Count - SentBugReportsKept);
+					}
+					SaveState();
+					sent = true;
+				}
+			}
+			catch (Exception exception) when (exception is not OperationCanceledException)
+			{
+				Log($"Ticket de l'addon pas encore envoyé : {exception.Message}");
+			}
+		}
+		return sent;
 	}
 
 	private static async Task<string> ReadWithRetryAsync(string path, CancellationToken ct)
@@ -456,6 +510,8 @@ public sealed class SyncService : IDisposable
 		public Dictionary<string, long> GuildVersions { get; init; } = [];
 		/// <summary>Empreinte du dernier envoi, par (fichier SavedVariables, guilde).</summary>
 		public Dictionary<string, string> UploadHashes { get; init; } = [];
+		/// <summary>Tickets « Signaler un bug » de l'addon déjà envoyés (identifiants donnés par l'addon).</summary>
+		public List<string> SentBugReports { get; init; } = [];
 	}
 
 	private sealed record UploadResultDto(bool Applied, long Version, List<string>? Warnings, bool Retry = false);

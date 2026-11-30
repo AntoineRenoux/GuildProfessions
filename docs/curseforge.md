@@ -27,7 +27,7 @@ site personnel en bas de page, avatar 400×400, journal de modifications à chaq
 
 **A Guildkeep tab in the guild window**, also opened with `/gkeep` (`/gkeep events`, `/gkeep presence`, `/gkeep quests`, `/gkeep guild` and `/gkeep profiles` go straight there). Nine tabs, each one a module you can turn off in the game options:
 
-Every tab comes with a short, skippable step-by-step tutorial the first time you open it (replay it with the « ? » button or `/gkeep tuto`). The full guide, with step-by-step tutorials for players and officers, is on the website: https://guildkeep.warpvault.com/docs/
+Every tab comes with a short, skippable step-by-step tutorial the first time you open it (replay it with the « ? » button or `/gkeep tuto`). Something wrong? **Report a bug** at the bottom of the window (or `/gkeep bug`): the report reaches the Guildkeep team with the addon and companion logs. The full guide, with step-by-step tutorials for players and officers, is on the website: https://guildkeep.warpvault.com/docs/
 
 **Dashboard**
 - The window opens on a dashboard: upcoming events and your answer, unread announcements and goals, your craft orders, your attendance rate, your onboarding and group quests, one card per module with a button to jump to its tab.

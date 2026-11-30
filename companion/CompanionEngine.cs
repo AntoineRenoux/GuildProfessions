@@ -332,6 +332,37 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 		}
 	}
 
+	/// <summary>
+	/// « Signaler un bug » depuis le menu de l'icône : le texte du joueur et le
+	/// journal du compagnon (7 derniers jours s'il est long), à la première guilde du poste.
+	/// </summary>
+	public async Task<BugReportResult> ReportBugAsync(string description, CancellationToken ct)
+	{
+		if (BugReports.GuildFor(Guilds, null) is not { } guild)
+		{
+			return BugReportResult.NoGuild;
+		}
+		if (description.Trim().Length == 0)
+		{
+			return BugReportResult.Empty;
+		}
+		SyncService.Log("Ticket « Signaler un bug » en cours d'envoi.");
+		BugReportResult result;
+		try
+		{
+			using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(60) };
+			var apiBase = new Uri((guild.ApiBaseUrl.Length > 0 ? guild.ApiBaseUrl : Config.ApiBaseUrl).TrimEnd('/') + "/");
+			result = await BugReports.SendAsync(http, apiBase, guild, BugReports.FromCompanion(description, guild, DateTime.Now), ct);
+		}
+		catch (Exception exception) when (exception is not OperationCanceledException)
+		{
+			SyncService.Log($"Ticket non envoyé : {exception.Message}");
+			return BugReportResult.Failed;
+		}
+		SyncService.Log($"Ticket : {BugReports.Describe(result)}");
+		return result;
+	}
+
 	public Task SyncNowAsync(CancellationToken ct) =>
 		_sync is null || !WowFound ? Task.CompletedTask : _sync.SyncNowAsync(ct);
 

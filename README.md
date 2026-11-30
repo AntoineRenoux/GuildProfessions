@@ -7,7 +7,7 @@ Ouvert à toutes les guildes : un administrateur de serveur Discord crée la sie
 |---|---|
 | [`addon/Guildkeep/`](addon/Guildkeep/) | Addon Lua (TOC 16001) : fenêtre native à trois onglets (Métiers, Membres, Commandes), ouverte par `/gkeep` ou par l'onglet ajouté à la fenêtre de guilde. Choisit les données de la guilde du personnage connecté. |
 | [`server/`](server/) | Bot Discord (Discord.Net) + API HTTP (ASP.NET minimal) + SQLite, partagés par toutes les guildes, déployés sur VPS |
-| [`companion/`](companion/) | Compagnon .NET sur le PC du joueur : écrit `Data.lua` (serveur → jeu), envoie les `SavedVariables` (jeu → serveur), installe et met à jour l'addon |
+| [`companion/`](companion/) | Compagnon .NET sur le PC du joueur : écrit `Data.lua` (serveur → jeu), envoie les `SavedVariables` (jeu → serveur), installe et met à jour l'addon, envoie les tickets « Signaler un bug » |
 
 Un addon WoW n'a accès ni au réseau ni au disque : le compagnon fait le pont, sur le modèle de GatherMate2 et du WeakAuras Companion.
 
@@ -17,6 +17,10 @@ Un addon WoW n'a accès ni au réseau ni au disque : le compagnon fait le pont, 
 2. Il partage le **lien d'installation** donné par le bot : chaque joueur y télécharge le pack de la guilde, déjà configuré (`/api/v1/pack/{code}/{système}`).
 3. Le joueur lance `GuildkeepCompanion` : addon installé, synchronisation automatique. Personnages dans plusieurs guildes : il lance le pack de chacune, un seul compagnon les synchronise toutes.
 4. Sur Discord, trois commandes (`/gkeep help` les résume), en français ou en anglais selon la langue de chacun : **`/gkeep`** (compte, tableau, métiers, commandes de craft, profils, quêtes), **`/gkeep-raid`** (événements, réservations, présence, butin) et **`/gkeep-guild`** (annonces, charte, objectifs). Discord limite la taille d'une commande à 8 000 caractères : `server.Tests/CommandSizeTests.cs` le vérifie.
+
+## Signaler un bug
+
+Bouton **Signaler un bug** dans l'addon (pied de la fenêtre, `/gkeep bug`) et dans le menu du compagnon, plus `/gkeep bug` sur Discord : un seul champ texte. Le compagnon joint les journaux (celui de l'addon, gardé dans `GuildkeepDB.log`, et le sien), réduits aux 7 derniers jours quand ils sont longs, et les envoie à `POST /api/v1/bug-report`. Le serveur garde chaque ticket (table `BugReports`, hors filtre de guilde) et le transmet en message privé au propriétaire de l'application Discord, journaux en pièce jointe (`Support:DiscordUserId` pour un autre destinataire).
 
 ## Isolation des guildes
 

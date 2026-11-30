@@ -55,6 +55,9 @@ end
 -- Erreurs ------------------------------------------------------------------------------
 
 local function Report(err)
+	if GP.Log then
+		GP.Log("Erreur : " .. tostring(err))
+	end
 	local handler = geterrorhandler and geterrorhandler()
 	if handler then
 		handler(err)
@@ -466,6 +469,16 @@ SlashCmdList.GUILDKEEP = function(msg)
 	end
 	if (command == "theme" or command == "thème") and GP.Theme then
 		GP.Theme.Slash(rest)
+		return
+	end
+	-- /gkeep bug : la fenêtre « Signaler un bug » ; /gkeep bug <texte> : ticket direct.
+	if command == "bug" then
+		if rest ~= "" then
+			local ok, err = GP.ReportBug(rest)
+			GP.Chat(ok and "ticket enregistré : le compagnon l'enverra avec les journaux au prochain /reload." or err)
+		elseif GP.OpenBugReportDialog then
+			GP.OpenBugReportDialog()
+		end
 		return
 	end
 	if command == "tuto" or command == "tutoriel" or command == "tutorial" then

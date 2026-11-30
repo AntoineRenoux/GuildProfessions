@@ -12,6 +12,9 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options,
 {
 	public DbSet<Guild> Guilds => Set<Guild>();
 
+	/// <summary>Tickets « Signaler un bug » : donnée de support, hors filtre de guilde.</summary>
+	public DbSet<BugReport> BugReports => Set<BugReport>();
+
 	// -1 : aucune guilde ne porte cet id, donc rien de visible sans guilde courante.
 	private int CurrentGuildId => guildContext?.GuildId ?? -1;
 
@@ -33,6 +36,8 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options,
 		modelBuilder.Entity<Guild>().HasIndex(g => g.ApiToken).IsUnique();
 		modelBuilder.Entity<Guild>().HasIndex(g => g.InviteCode).IsUnique();
 		modelBuilder.Entity<Guild>().HasIndex(g => g.DiscordServerId).IsUnique();
+		modelBuilder.Entity<BugReport>().HasIndex(r => r.CreatedUtc);
+		modelBuilder.Entity<BugReport>().HasIndex(r => new { r.GuildId, r.ClientId }).IsUnique();
 
 		ConfigureAnnuaire(modelBuilder);
 		ConfigureArtisanat(modelBuilder);

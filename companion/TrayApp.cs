@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Themes.Fluent;
 using Avalonia.Threading;
 
 namespace GuildProfessions.Companion;
@@ -10,8 +11,8 @@ namespace GuildProfessions.Companion;
 /// Le compagnon côté joueur : une icône dans la zone de notification (Windows),
 /// la barre des menus (macOS) ou la barre système (Linux), sans fenêtre ni
 /// console. Son menu montre l'état (veille, synchro active, problème à régler)
-/// et offre : synchroniser maintenant, ouvrir le journal, lancement à
-/// l'ouverture de session, quitter.
+/// et offre : synchroniser maintenant, ouvrir le journal, signaler un bug,
+/// lancement à l'ouverture de session, quitter.
 /// </summary>
 public sealed class TrayApp(CompanionEngine engine) : Application
 {
@@ -21,6 +22,10 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 	private NativeMenuItem? _autoStart;
 	private NativeMenu? _menu;
 	private readonly List<NativeMenuItem> _discordItems = [];
+	private BugReportWindow? _bugWindow;
+
+	// Thème des contrôles : sans lui, la fenêtre « Signaler un bug » n'afficherait ni champ ni bouton.
+	public override void Initialize() => Styles.Add(new FluentTheme());
 
 	public override void OnFrameworkInitializationCompleted()
 	{
@@ -42,6 +47,8 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		checkUpdates.Click += (_, _) => _ = CheckForUpdatesAsync(checkUpdates);
 		var openLog = new NativeMenuItem { Header = "Ouvrir le journal" };
 		openLog.Click += (_, _) => Open(CompanionLog.FilePath);
+		var reportBug = new NativeMenuItem { Header = "Signaler un bug…" };
+		reportBug.Click += (_, _) => ShowBugReport();
 		_autoStart = new NativeMenuItem
 		{
 			Header = "Lancer à l'ouverture de session",
@@ -66,6 +73,7 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		menu.Items.Add(syncNow);
 		menu.Items.Add(checkUpdates);
 		menu.Items.Add(openLog);
+		menu.Items.Add(reportBug);
 		menu.Items.Add(_autoStart);
 		menu.Items.Add(new NativeMenuItemSeparator());
 		menu.Items.Add(quit);
@@ -121,6 +129,20 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		{
 			_menu.Items.Insert(first + i, _discordItems[i]);
 		}
+	}
+
+	/// <summary>Une seule fenêtre « Signaler un bug » à la fois : un second clic la ramène devant.</summary>
+	private void ShowBugReport()
+	{
+		if (_bugWindow is not null)
+		{
+			_bugWindow.Activate();
+			return;
+		}
+		_bugWindow = new BugReportWindow(engine.ReportBugAsync, LoadIcon());
+		_bugWindow.Closed += (_, _) => _bugWindow = null;
+		_bugWindow.Show();
+		_bugWindow.Activate();
 	}
 
 	private const string CheckUpdatesLabel = "Rechercher des mises à jour";

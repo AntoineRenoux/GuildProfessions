@@ -95,27 +95,10 @@ public static class Endpoints
 		{
 			// Deux modes : token personnel (un membre, donc sa guilde) ou token
 			// de guilde partagé (compagnon zéro-config, pas de membre).
-			int? memberId = null;
-			Guild? guild;
-			var uploadToken = request.Headers["X-Upload-Token"].ToString();
-			if (!string.IsNullOrEmpty(uploadToken))
+			var (guild, memberId) = await CallerAsync(request, guilds, services, ct);
+			if (guild is null)
 			{
-				// Le token personnel est tenu par l'annuaire (socle d'identité), lu par son contrat.
-				var owner = await services.GetRequiredService<IAnnuaire>().UploadTokenOwnerAsync(uploadToken, ct);
-				guild = owner is null ? null : await guilds.FindByIdAsync(owner.GuildId, ct);
-				if (owner is null || guild is null)
-				{
-					return Results.Unauthorized();
-				}
-				memberId = owner.MemberId;
-			}
-			else
-			{
-				guild = await guilds.FindByApiTokenAsync(request.Headers["X-Guild-Token"].ToString(), ct);
-				if (guild is null)
-				{
-					return Results.Unauthorized();
-				}
+				return Results.Unauthorized();
 			}
 			guildContext.Use(guild);
 			localizer.Language = BotLocalizer.FromLocale(guild.Locale);
@@ -127,6 +110,48 @@ public static class Endpoints
 				? Results.Ok(outcome.Result)
 				: Results.Json(outcome.Result, statusCode: StatusCodes.Status503ServiceUnavailable);
 		});
+
+		// « Signaler un bug » depuis le compagnon (son propre bouton, ou un ticket écrit dans l'addon) :
+		// mêmes tokens que l'envoi des données, journaux joints.
+		app.MapPost("/api/v1/bug-report", async (HttpRequest request, BugReportDto body, GuildDirectory guilds,
+			IServiceProvider services, BugReports reports, CancellationToken ct) =>
+		{
+			var (guild, _) = await CallerAsync(request, guilds, services, ct);
+			if (guild is null)
+			{
+				return Results.Unauthorized();
+			}
+			var outcome = await reports.SubmitAsync(guild, new BugReportInput(body.Description ?? "", body.Source ?? "companion",
+				body.Reporter, body.Character, body.AddonVersion, body.CompanionVersion, body.OperatingSystem, body.Log, body.Id), ct);
+			return outcome switch
+			{
+				BugReportOutcome.Empty => Results.BadRequest(new { error = "description vide" }),
+				BugReportOutcome.TooMany => Results.StatusCode(StatusCodes.Status429TooManyRequests),
+				_ => Results.Ok(new { received = true }),
+			};
+		});
+	}
+
+	/// <summary>Corps de POST /api/v1/bug-report.</summary>
+	public sealed record BugReportDto(string? Description, string? Source, string? Reporter, string? Character,
+		string? AddonVersion, string? CompanionVersion, string? OperatingSystem, string? Log, string? Id);
+
+	/// <summary>
+	/// Qui appelle : token personnel (un membre, donc sa guilde) ou token de
+	/// guilde partagé (compagnon zéro-config, pas de membre). Guilde null : refusé.
+	/// </summary>
+	private static async Task<(Guild? Guild, int? MemberId)> CallerAsync(HttpRequest request, GuildDirectory guilds,
+		IServiceProvider services, CancellationToken ct)
+	{
+		var uploadToken = request.Headers["X-Upload-Token"].ToString();
+		if (!string.IsNullOrEmpty(uploadToken))
+		{
+			// Le token personnel est tenu par l'annuaire (socle d'identité), lu par son contrat.
+			var owner = await services.GetRequiredService<IAnnuaire>().UploadTokenOwnerAsync(uploadToken, ct);
+			var guild = owner is null ? null : await guilds.FindByIdAsync(owner.GuildId, ct);
+			return guild is null ? (null, null) : (guild, owner!.MemberId);
+		}
+		return (await guilds.FindByApiTokenAsync(request.Headers["X-Guild-Token"].ToString(), ct), null);
 	}
 
 	/// <summary>En-tête qui liste les modules absents d'un export partiel (noms encodés en URL, séparés par des virgules).</summary>

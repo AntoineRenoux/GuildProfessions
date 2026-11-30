@@ -59,3 +59,43 @@ public interface IGuildOwned
 {
 	int GuildId { get; set; }
 }
+
+/// <summary>
+/// Ticket « Signaler un bug », envoyé depuis l'addon (par le compagnon), le
+/// compagnon ou Discord. Donnée de support, lue par l'équipe et non par la
+/// guilde : hors filtre d'isolation, la guilde n'y est qu'un renseignement.
+/// </summary>
+public sealed class BugReport
+{
+	public int Id { get; set; }
+
+	/// <summary>Guilde d'où vient le ticket (renseignement : aucune lecture filtrée dessus).</summary>
+	public int? GuildId { get; set; }
+
+	public string GuildName { get; set; } = "";
+
+	/// <summary>Origine : « addon », « companion » ou « discord ».</summary>
+	public required string Source { get; set; }
+
+	/// <summary>Le problème, dans les mots du joueur.</summary>
+	public required string Description { get; set; }
+
+	/// <summary>Qui l'a envoyé : compte Discord, personnage…</summary>
+	public string Reporter { get; set; } = "";
+
+	public string? Character { get; set; }
+	public string? AddonVersion { get; set; }
+	public string? CompanionVersion { get; set; }
+	public string? OperatingSystem { get; set; }
+
+	/// <summary>Journaux joints (7 derniers jours au plus quand ils sont longs).</summary>
+	public string? Log { get; set; }
+
+	/// <summary>Identifiant donné par l'expéditeur : un renvoi du même ticket n'en crée pas un second.</summary>
+	public string? ClientId { get; set; }
+
+	public DateTime CreatedUtc { get; set; }
+
+	/// <summary>Transmis en message privé à l'équipe (null : pas encore, bot déconnecté ou message refusé).</summary>
+	public DateTime? ForwardedUtc { get; set; }
+}
