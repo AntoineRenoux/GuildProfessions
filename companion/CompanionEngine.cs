@@ -238,13 +238,61 @@ public sealed class CompanionEngine(string[] args) : IDisposable
 	// Au réveil (WoW lancé) : addon et compagnon mis à jour si besoin, puis synchro.
 	private async Task OnWakeAsync(CancellationToken ct)
 	{
-		if (_addonInstaller is not null)
+		await _updateGate.WaitAsync(ct);
+		try
 		{
-			await _addonInstaller.EnsureLatestAsync(ct);
+			if (_addonInstaller is not null)
+			{
+				await _addonInstaller.EnsureLatestAsync(ct);
+			}
+			if (Config.AutoUpdate && _updater is not null && await _updater.TryUpdateAsync(ct))
+			{
+				RestartNow();
+			}
 		}
-		if (Config.AutoUpdate && _updater is not null && await _updater.TryUpdateAsync(ct))
+		finally
 		{
-			RestartNow();
+			_updateGate.Release();
+		}
+	}
+
+	// Une seule recherche de mise à jour à la fois (réveil de WoW ou bouton du menu).
+	private readonly SemaphoreSlim _updateGate = new(1, 1);
+
+	/// <summary>
+	/// « Rechercher des mises à jour » du menu : addon puis compagnon, même si la mise
+	/// à jour automatique est coupée dans config.json (le joueur l'a demandé).
+	/// </summary>
+	public async Task<UpdateOutcome> CheckForUpdatesAsync(CancellationToken ct)
+	{
+		if (!await _updateGate.WaitAsync(0, ct))
+		{
+			return UpdateOutcome.Busy;
+		}
+		try
+		{
+			SyncService.Log("Recherche de mises à jour demandée depuis l'icône.");
+			if (_addonInstaller is not null)
+			{
+				await _addonInstaller.EnsureLatestAsync(ct);
+			}
+			var outcome = _updater is null ? UpdateOutcome.Unsupported : await _updater.CheckAndInstallAsync(ct);
+			SyncService.Log(outcome switch
+			{
+				UpdateOutcome.UpToDate => $"Compagnon à jour (v{SelfUpdater.DisplayVersion}).",
+				UpdateOutcome.Unsupported => "Mise à jour du compagnon indisponible pour cette installation (build non publiée ou plateforme sans build).",
+				UpdateOutcome.Failed => "Mise à jour du compagnon non installée : voir les lignes précédentes.",
+				_ => "Nouvelle version du compagnon installée.",
+			});
+			if (outcome == UpdateOutcome.Installed)
+			{
+				RestartNow();
+			}
+			return outcome;
+		}
+		finally
+		{
+			_updateGate.Release();
 		}
 	}
 

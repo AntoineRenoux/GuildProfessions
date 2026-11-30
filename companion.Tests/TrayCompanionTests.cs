@@ -28,6 +28,23 @@ public sealed class TrayCompanionTests
 	}
 
 	[Fact]
+	public void UpdateButton_Should_SayHowTheManualCheckEnded()
+	{
+		Assert.Equal($"Déjà à jour (v{SelfUpdater.DisplayVersion})", TrayApp.UpdateOutcomeLabel(UpdateOutcome.UpToDate));
+		Assert.Equal("Mise à jour installée, redémarrage…", TrayApp.UpdateOutcomeLabel(UpdateOutcome.Installed));
+		Assert.Equal("Recherche impossible : voir le journal", TrayApp.UpdateOutcomeLabel(UpdateOutcome.Failed));
+		Assert.Equal("Recherche déjà en cours…", TrayApp.UpdateOutcomeLabel(UpdateOutcome.Busy));
+	}
+
+	[Fact]
+	public async Task ManualUpdate_Should_BeUnsupported_OutsideAPublishedBuild()
+	{
+		// Sous le lanceur de tests, l'exécutable n'est pas GuildkeepCompanion : rien à remplacer.
+		var updater = new SelfUpdater(new CompanionConfig(), Path.GetTempPath());
+		Assert.Equal(UpdateOutcome.Unsupported, await updater.CheckAndInstallAsync(CancellationToken.None));
+	}
+
+	[Fact]
 	public void Status_Should_NotifyChanges()
 	{
 		var status = new CompanionStatus();
