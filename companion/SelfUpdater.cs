@@ -14,6 +14,21 @@ public sealed record CompanionAsset(string Url, string Sha256);
 
 public sealed record AddonAsset(string Version, string Url, string Sha256);
 
+/// <summary>Issue d'une recherche de mise à jour du compagnon.</summary>
+public enum UpdateOutcome
+{
+	/// <summary>Déjà la dernière version publiée.</summary>
+	UpToDate,
+	/// <summary>Nouvelle version installée : le compagnon doit redémarrer.</summary>
+	Installed,
+	/// <summary>Recherche ou installation échouée (détail dans le journal).</summary>
+	Failed,
+	/// <summary>Lancé hors build publiée (dev) ou plateforme sans build : rien à faire.</summary>
+	Unsupported,
+	/// <summary>Une recherche est déjà en cours.</summary>
+	Busy,
+}
+
 /// <summary>
 /// Mise à jour automatique : compare la version embarquée au manifeste publié
 /// par le serveur (GET /api/v1/companion/manifest), télécharge le zip de la
@@ -84,13 +99,17 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 	}
 
 	/// <summary>true si une mise à jour a été installée (le process doit alors redémarrer).</summary>
-	public async Task<bool> TryUpdateAsync(CancellationToken ct)
+	public async Task<bool> TryUpdateAsync(CancellationToken ct) =>
+		await CheckAndInstallAsync(ct) == UpdateOutcome.Installed;
+
+	/// <summary>Compare au manifeste publié et installe la nouvelle version s'il y en a une.</summary>
+	public async Task<UpdateOutcome> CheckAndInstallAsync(CancellationToken ct)
 	{
 		var exePath = PublishedExePath();
 		var rid = CurrentRid();
 		if (exePath is null || rid is null)
 		{
-			return false;
+			return UpdateOutcome.Unsupported;
 		}
 
 		try
@@ -98,14 +117,19 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 			using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
 			var manifestUrl = $"{config.ApiBaseUrl.TrimEnd('/')}/api/v1/companion/manifest";
 			var manifest = await http.GetFromJsonAsync<CompanionManifest>(manifestUrl, JsonOptions, ct);
-			if (manifest is null || !IsNewer(manifest.Version, CurrentVersion))
+			if (manifest is null)
 			{
-				return false;
+				SyncService.Log("Vérification de mise à jour impossible : manifeste vide.");
+				return UpdateOutcome.Failed;
+			}
+			if (!IsNewer(manifest.Version, CurrentVersion))
+			{
+				return UpdateOutcome.UpToDate;
 			}
 			if (!manifest.Assets.TryGetValue(rid, out var asset))
 			{
 				SyncService.Log($"Mise à jour {manifest.Version} disponible mais pas de build {rid}.");
-				return false;
+				return UpdateOutcome.Failed;
 			}
 
 			SyncService.Log($"Mise à jour disponible : {CurrentVersion.ToString(3)} → {manifest.Version}. Téléchargement...");
@@ -114,7 +138,7 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 			if (!string.Equals(hash, asset.Sha256, StringComparison.OrdinalIgnoreCase))
 			{
 				SyncService.Log("Mise à jour annulée : l'empreinte SHA-256 du téléchargement ne correspond pas.");
-				return false;
+				return UpdateOutcome.Failed;
 			}
 
 			var newExePath = exePath + ".new";
@@ -125,7 +149,7 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 				if (entry is null)
 				{
 					SyncService.Log("Mise à jour annulée : exécutable introuvable dans l'archive.");
-					return false;
+					return UpdateOutcome.Failed;
 				}
 				entry.ExtractToFile(newExePath, overwrite: true);
 			}
@@ -165,12 +189,12 @@ public sealed class SelfUpdater(CompanionConfig config, string baseDirectory)
 			}
 
 			SyncService.Log($"Version {manifest.Version} installée, redémarrage.");
-			return true;
+			return UpdateOutcome.Installed;
 		}
 		catch (Exception exception) when (exception is not OperationCanceledException)
 		{
 			SyncService.Log($"Vérification de mise à jour impossible : {exception.Message}");
-			return false;
+			return UpdateOutcome.Failed;
 		}
 	}
 

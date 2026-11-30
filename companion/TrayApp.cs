@@ -38,6 +38,8 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		_status = new NativeMenuItem { Header = CompanionStatus.Shared.Summary(), IsEnabled = false };
 		var syncNow = new NativeMenuItem { Header = "Synchroniser maintenant" };
 		syncNow.Click += (_, _) => _ = Task.Run(() => engine.SyncNowAsync(_stop.Token));
+		var checkUpdates = new NativeMenuItem { Header = CheckUpdatesLabel };
+		checkUpdates.Click += (_, _) => _ = CheckForUpdatesAsync(checkUpdates);
 		var openLog = new NativeMenuItem { Header = "Ouvrir le journal" };
 		openLog.Click += (_, _) => Open(CompanionLog.FilePath);
 		_autoStart = new NativeMenuItem
@@ -62,6 +64,7 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 		menu.Items.Add(_status);
 		menu.Items.Add(new NativeMenuItemSeparator());
 		menu.Items.Add(syncNow);
+		menu.Items.Add(checkUpdates);
 		menu.Items.Add(openLog);
 		menu.Items.Add(_autoStart);
 		menu.Items.Add(new NativeMenuItemSeparator());
@@ -119,6 +122,60 @@ public sealed class TrayApp(CompanionEngine engine) : Application
 			_menu.Items.Insert(first + i, _discordItems[i]);
 		}
 	}
+
+	private const string CheckUpdatesLabel = "Rechercher des mises à jour";
+
+	/// <summary>
+	/// Bouton du menu : le libellé suit la recherche (en cours, puis son issue) et
+	/// revient à la normale quelques secondes après. Le détail est dans le journal.
+	/// </summary>
+	private async Task CheckForUpdatesAsync(NativeMenuItem item)
+	{
+		void Show(string header, bool enabled) => Dispatcher.UIThread.Post(() =>
+		{
+			item.Header = header;
+			item.IsEnabled = enabled;
+		});
+
+		Show("Recherche des mises à jour…", false);
+		UpdateOutcome outcome;
+		try
+		{
+			outcome = await Task.Run(() => engine.CheckForUpdatesAsync(_stop.Token));
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+		catch (Exception exception)
+		{
+			SyncService.Log($"Recherche de mises à jour impossible : {exception.Message}");
+			outcome = UpdateOutcome.Failed;
+		}
+		Show(UpdateOutcomeLabel(outcome), false);
+		if (outcome == UpdateOutcome.Installed)
+		{
+			return;
+		}
+		try
+		{
+			await Task.Delay(TimeSpan.FromSeconds(8), _stop.Token);
+		}
+		catch (OperationCanceledException)
+		{
+			return;
+		}
+		Show(CheckUpdatesLabel, true);
+	}
+
+	public static string UpdateOutcomeLabel(UpdateOutcome outcome) => outcome switch
+	{
+		UpdateOutcome.UpToDate => $"Déjà à jour (v{SelfUpdater.DisplayVersion})",
+		UpdateOutcome.Installed => "Mise à jour installée, redémarrage…",
+		UpdateOutcome.Unsupported => "Mise à jour indisponible pour cette installation",
+		UpdateOutcome.Busy => "Recherche déjà en cours…",
+		_ => "Recherche impossible : voir le journal",
+	};
 
 	private void Refresh()
 	{
