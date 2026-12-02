@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Guildkeep
-## Notes: Guildkeep: guild management for WoW: Forever. Events and raid sign-ups, crafters, craft orders and members, in game and on Discord.
-## Notes-frFR: Guildkeep : la gestion de ta guilde WoW: Forever. Événements et inscriptions aux raids, artisans, commandes de craft et membres, en jeu et sur Discord.
+## Notes: Guildkeep: guild management for WoW: Forever. Events and raid sign-ups, crafters, craft orders, members and guild bank, in game and on Discord.
+## Notes-frFR: Guildkeep : la gestion de ta guilde WoW: Forever. Événements et inscriptions aux raids, artisans, commandes de craft, membres et banque de guilde, en jeu et sur Discord.
 ## Author: Antoine
 ## Version: 0.1.0
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
@@ -40,6 +40,8 @@ Attendance.lua
 HistoryUI.lua
 Quests.lua
 QuestsUI.lua
+GuildBank.lua
+GuildBankUI.lua
 Communication.lua
 CommunicationUI.lua
 Profiles.lua

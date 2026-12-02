@@ -1,6 +1,7 @@
 using GuildProfessions.Server.Data;
 using GuildProfessions.Server.Modules.Annuaire;
 using GuildProfessions.Server.Modules.Artisanat;
+using GuildProfessions.Server.Modules.Banque;
 using GuildProfessions.Server.Modules.Communication;
 using GuildProfessions.Server.Modules.Evenements;
 using GuildProfessions.Server.Modules.Presence;
@@ -43,6 +44,7 @@ public static class GuildkeepServices
 		services.AddQuetesModule();
 		services.AddCommunicationModule();
 		services.AddProfilsModule();
+		services.AddBanqueModule();
 		services.AddTableauModule();
 		return services;
 	}

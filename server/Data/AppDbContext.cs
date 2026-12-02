@@ -46,6 +46,7 @@ public sealed partial class AppDbContext(DbContextOptions<AppDbContext> options,
 		ConfigureQuetes(modelBuilder);
 		ConfigureCommunication(modelBuilder);
 		ConfigureProfils(modelBuilder);
+		ConfigureBanque(modelBuilder);
 	}
 
 	public override int SaveChanges(bool acceptAllChangesOnSuccess)

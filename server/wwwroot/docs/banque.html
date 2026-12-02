@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guildkeep · module Banque de guilde</title>
+<meta name="description" content="Le module Banque de guilde de Guildkeep : le contenu exact de la banque de guilde, relevé quand un membre l&#x27;ouvre en jeu et partagé avec toute la guilde, en jeu et sur Discord.">
+<link rel="preload" href="/fonts/cinzel-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/alegreya-sans-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css?v=6">
+<script>document.documentElement.classList.add('js');try{var l=localStorage.getItem('gk-lang')||((navigator.language||'fr').toLowerCase().indexOf('fr')===0?'fr':'en');document.documentElement.lang=l}catch(e){}</script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" focusable="false"><defs><linearGradient id="gk-gold" gradientUnits="userSpaceOnUse" x1="0" y1="4" x2="0" y2="44"><stop offset="0" stop-color="#fff1bf"/><stop offset=".45" stop-color="#f0c25e"/><stop offset="1" stop-color="#9a6a20"/></linearGradient>
+<symbol id="i-metiers" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 15h25c1 5 5 8 11 8v4H31l3 9H14l3-9h-3C9 27 6 22 6 15z"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M36 6l4 4M33 9l4 4"/></symbol>
+<symbol id="i-membres" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M24 5c9 0 15 7 15 16v14l-6 6h-4V27h-10v14h-4l-6-6V21C9 12 15 5 24 5z"/><path fill="#1a1208" d="M15 20h18v4H15z"/></symbol>
+<symbol id="i-artisanat" viewBox="0 0 48 48"><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M10 38L36 12"/><ellipse fill="none" stroke="url(#gk-gold)" stroke-width="3.2" cx="37.5" cy="10.5" rx="3.2" ry="1.8" transform="rotate(-45 37.5 10.5)"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="1.8" d="M39 9c6 6-4 12-10 16s-14 10-8 17"/></symbol>
+<symbol id="i-evenements" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M7 11h34v30H7z"/><path fill="#1a1208" d="M10 19h28v19H10z"/><path fill="url(#gk-gold)" d="M13 22h6v5h-6zM21 22h6v5h-6zM29 22h6v5h-6zM13 30h6v5h-6zM21 30h6v5h-6z"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M15 6v8M33 6v8"/></symbol>
+<symbol id="i-raid" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M24 4l17 6v12c0 11-7 18-17 22C14 40 7 33 7 22V10z"/><path fill="#1a1208" d="M24 11l11 4v8c0 7-4 12-11 15z"/></symbol>
+<symbol id="i-presence" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M10 6h22l7 7v29H10z"/><path fill="none" stroke="#1a1208" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4" d="M16 26l5 5 10-11"/></symbol>
+<symbol id="i-quetes" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M20 5h8l-1.5 26h-5zM24 35a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></symbol>
+<symbol id="i-banque" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 18c0-6 4-10 10-10h16c6 0 10 4 10 10v4H6zM6 24h36v16H6z"/><path fill="#1a1208" d="M20 22h8v8h-8z"/><path fill="url(#gk-gold)" d="M22.5 24h3v4h-3z"/></symbol>
+<symbol id="i-communication" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 19h8l20-11v32L14 29H6z"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M39 17c3 4 3 10 0 14M12 30l3 11h6l-3-11"/></symbol>
+<symbol id="i-profils" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M5 10h38v28H5z"/><circle fill="#1a1208" cx="16" cy="21" r="5"/><path fill="#1a1208" d="M8 33c1-5 4-7 8-7s7 2 8 7zM27 17h12v3H27zM27 24h12v3H27zM27 31h8v3h-8z"/></symbol>
+<symbol id="i-tableau" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 8h16v14H6zM26 8h16v22H26zM6 26h16v14H6zM26 34h16v6H26z"/></symbol>
+<symbol id="i-liste" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 9h7v7H6zM6 21h7v7H6zM6 33h7v7H6z"/><path fill="url(#gk-gold)" d="M17 10h25v5H17zM17 22h25v5H17zM17 34h25v5H17z"/></symbol>
+<symbol id="i-install" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M17 12c0-5 3-8 7-8s7 3 7 8h-3c0-3-2-5-4-5s-4 2-4 5z"/><path fill="url(#gk-gold)" d="M10 14h28l4 26a4 4 0 0 1-4 4H10a4 4 0 0 1-4-4z"/><path fill="#1a1208" d="M20 22h8v6h-8z"/></symbol>
+<symbol id="i-compagnon" viewBox="0 0 48 48"><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="4" d="M6 34c6-14 30-14 36 0M12 34V22M24 34V18M36 34V22"/><path fill="url(#gk-gold)" d="M4 34h40v5H4z"/></symbol>
+<symbol id="i-cmd" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M5 9h38v30H5z"/><path fill="#1a1208" d="M8 15h32v21H8z"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M14 32l8-13M26 32h8"/></symbol>
+<symbol id="i-faq" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M8 6h26l6 6v30H8z"/><path fill="none" stroke="#1a1208" stroke-linecap="round" stroke-width="3.4" d="M19 19c0-4 3-6 5.5-6s5.5 2 5.5 5.5-5 4-5 8M24.5 32v.5"/></symbol>
+</defs></svg>
+<header class="topbar">
+	<a class="wordmark" href="/">Guildkeep</a>
+	<nav aria-label="Navigation">
+		<a href="/docs/" aria-current="page"><span lang="fr">Documentation</span><span lang="en">Docs</span></a>
+		<a class="hide-phone" href="/docs/faq.html"><span lang="fr">Aide</span><span lang="en">Help</span></a>
+		<div class="lang-switch" role="group" aria-label="Langue / Language">
+			<button type="button" data-set-lang="fr" aria-pressed="true">FR</button>
+			<button type="button" data-set-lang="en" aria-pressed="false">EN</button>
+		</div>
+		<a class="button invite-link hide-phone" href="/#mise-en-place"><span lang="fr">Ajouter à Discord</span><span lang="en">Add to Discord</span></a>
+	</nav>
+</header>
+
+<div class="doc">
+<aside class="doc-nav" aria-label="Sommaire / Contents"><details open><summary><span><span lang="fr">Sommaire</span><span lang="en">Contents</span></span><i class="plus" aria-hidden="true"></i></summary><div>
+<p class="doc-nav-label"><span lang="fr">Démarrer</span><span lang="en">Getting started</span></p><ul>
+<li><a href="/docs/"><span lang="fr">Documentation</span><span lang="en">Documentation</span></a>
+</li>
+<li><a href="/docs/fonctionnalites.html"><span lang="fr">Toutes les fonctionnalités</span><span lang="en">All features</span></a>
+</li>
+<li><a href="/docs/installation.html"><span lang="fr">Installer Guildkeep</span><span lang="en">Installing Guildkeep</span></a>
+</li>
+<li><a href="/docs/compagnon.html"><span lang="fr">L'app compagnon</span><span lang="en">The companion app</span></a>
+</li>
+</ul>
+<p class="doc-nav-label"><span lang="fr">Modules</span><span lang="en">Modules</span></p><ul>
+<li><a href="/docs/tableau.html"><span lang="fr">Tableau de bord et thèmes</span><span lang="en">Dashboard and themes</span></a>
+</li>
+<li><a href="/docs/metiers.html"><span lang="fr">Métiers</span><span lang="en">Professions</span></a>
+</li>
+<li><a href="/docs/membres.html"><span lang="fr">Membres</span><span lang="en">Members</span></a>
+</li>
+<li><a href="/docs/artisanat.html"><span lang="fr">Artisanat</span><span lang="en">Crafting orders</span></a>
+</li>
+<li><a href="/docs/evenements.html"><span lang="fr">Événements</span><span lang="en">Events</span></a>
+</li>
+<li><a href="/docs/soiree-raid.html"><span lang="fr">Soirée de raid</span><span lang="en">Raid night</span></a>
+</li>
+<li><a href="/docs/presence.html"><span lang="fr">Présence et butin</span><span lang="en">Attendance and loot</span></a>
+</li>
+<li><a href="/docs/quetes.html"><span lang="fr">Quêtes</span><span lang="en">Quests</span></a>
+</li>
+<li><a href="/docs/banque.html" aria-current="page"><span lang="fr">Banque de guilde</span><span lang="en">Guild bank</span></a>
+<ul>
+<li><a href="#a-quoi-ca-sert"><span lang="fr">À quoi ça sert</span><span lang="en">What it's for</span></a></li>
+<li><a href="#relever"><span lang="fr">Tutoriel : relever la banque pour la guilde</span><span lang="en">Tutorial: record the bank for the guild</span></a></li>
+<li><a href="#consulter"><span lang="fr">Tutoriel : consulter la banque et chercher un objet</span><span lang="en">Tutorial: browse the bank and find an item</span></a></li>
+</ul>
+</li>
+<li><a href="/docs/communication.html"><span lang="fr">Communication</span><span lang="en">Communication</span></a>
+</li>
+<li><a href="/docs/profils.html"><span lang="fr">Profils et accueil</span><span lang="en">Profiles and onboarding</span></a>
+</li>
+</ul>
+<p class="doc-nav-label"><span lang="fr">Référence</span><span lang="en">Reference</span></p><ul>
+<li><a href="/docs/commandes.html"><span lang="fr">Commandes Discord</span><span lang="en">Discord commands</span></a>
+</li>
+<li><a href="/docs/faq.html"><span lang="fr">FAQ et dépannage</span><span lang="en">FAQ and troubleshooting</span></a>
+</li>
+</ul>
+</div></details></aside>
+<main class="doc-main" id="contenu">
+<nav class="crumbs" aria-label="Fil d'Ariane / Breadcrumb"><ol class="crumbs-list"><li><a href="/"><span lang="fr">Accueil</span><span lang="en">Home</span></a></li><li><a href="/docs/"><span lang="fr">Documentation</span><span lang="en">Documentation</span></a></li><li aria-current="page"><span lang="fr">Banque de guilde</span><span lang="en">Guild bank</span></li></ol></nav>
+<h1><span lang="fr">Banque de guilde</span><span lang="en">Guild bank</span></h1>
+<p class="lead"><span lang="fr">Le contenu de la banque de guilde, onglet par onglet, sans aller voir un banquier. Il suffit qu'un membre avec Guildkeep ouvre la banque en jeu : après son <code>/reload</code>, toute la guilde la voit, en jeu et sur Discord.</span><span lang="en">The guild bank's content, tab by tab, without visiting a banker. A member with Guildkeep just needs to open the bank in game: after their <code>/reload</code>, the whole guild sees it, in game and on Discord.</span></p>
+<div class="rule" aria-hidden="true"><i></i></div>
+<section>
+<h2 id="a-quoi-ca-sert"><a class="anchor" href="#a-quoi-ca-sert" aria-hidden="true" tabindex="-1">#</a><span lang="fr">À quoi ça sert</span><span lang="en">What it's for</span></h2>
+<p><span lang="fr">Savoir ce qu'il reste en banque (potions, composants, or) avant un raid ou une commande de craft, chercher un objet, voir qui a relevé la banque et quand. Les objets gardent leur lien exact : suffixes (« de l'Ours »), enchantements et infobulles.</span><span lang="en">Know what's left in the bank (potions, materials, gold) before a raid or a craft order, find an item, see who recorded the bank and when. Items keep their exact link: suffixes ("of the Bear"), enchantments and tooltips.</span></p>
+<figure class="mock" data-ui>
+	<div class="wow">
+		<div class="bar-line"><span class="gold">123 po 45 pa</span><span class="soft" style="margin-left:auto;font-size:12px"><span lang="fr">Chercher un objet</span><span lang="en">Search an item</span></span></div>
+		<div class="wow-row"><span class="wow-ico">≡</span><span><span lang="fr">Toute la banque (31)</span><span lang="en">Whole bank (31)</span></span><span></span></div>
+		<div class="wow-row is-on"><span class="wow-ico">1</span><span>Consommables</span><span class="soft">18/98</span></div>
+		<div class="wow-row"><span class="wow-ico">2</span><span>Composants</span><span class="soft">13/98</span></div>
+		<div style="padding:6px 12px" class="soft"><span lang="fr">18/98 emplacements · relevé par Ysolde Brume il y a 2 h</span><span lang="en">18/98 slots · recorded by Ysolde Brume 2 h ago</span></div>
+	</div>
+	<figcaption><span lang="fr">Maquette : l'or de la guilde, puis un bouton par onglet relevé ; l'onglet choisi s'affiche en grille de 98 emplacements, comme en jeu.</span><span lang="en">Mock-up: the guild's gold, then one button per recorded tab; the chosen tab shows as a 98-slot grid, as in game.</span></figcaption>
+</figure>
+
+<aside class="callout c-tip"><p class="callout-title"><span lang="fr">Astuce</span><span lang="en">Tip</span></p><p><span lang="fr"><strong>Tutoriel en jeu.</strong> À la première ouverture de l'onglet <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span>, un tutoriel pas à pas encadre chaque bouton et explique à quoi il sert. Tu peux le passer à tout moment, et le revoir avec le bouton <span class="ui">?</span> en haut à droite de la fenêtre ou <code>/gkeep tuto</code>.</span><span lang="en"><strong>In-game tutorial.</strong> The first time you open the <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span> tab, a step-by-step tutorial highlights every button and explains what it does. You can skip it at any time, and replay it with the <span class="ui">?</span> button at the top right of the window or <code>/gkeep tuto</code>.</span></p></aside>
+</section>
+
+<section>
+<h2 id="relever"><a class="anchor" href="#relever" aria-hidden="true" tabindex="-1">#</a><span lang="fr">Tutoriel : relever la banque pour la guilde</span><span lang="en">Tutorial: record the bank for the guild</span></h2>
+<div class="rights"><span class="badge b-all"><span lang="fr">Tout membre</span><span lang="en">Any member</span></span></div>
+<div class="howto">
+	<h3><span class="where"><span lang="fr">En jeu</span><span lang="en">In game</span></span><span lang="fr">Auprès d'un banquier</span><span lang="en">At a banker</span></h3>
+	<ol class="steps">
+		<li><span lang="fr">Ouvre la banque de guilde auprès d'un banquier, comme d'habitude. Guildkeep lit alors chaque onglet que ton rang te permet de voir, l'un après l'autre (quelques secondes), ainsi que l'or.</span><span lang="en">Open the guild bank at a banker, as usual. Guildkeep then reads every tab your rank lets you see, one after the other (a few seconds), plus the gold.</span></li>
+		<li><span lang="fr">Tant que la banque reste ouverte, tes dépôts et retraits sont suivis : le relevé reste exact.</span><span lang="en">While the bank stays open, your deposits and withdrawals are followed: the record stays exact.</span></li>
+		<li><span lang="fr">En fermant la banque, le chat affiche « banque de guilde relevée (n onglets) ». Ton onglet <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span> est déjà à jour.</span><span lang="en">When you close the bank, the chat shows "banque de guilde relevée (n onglets)". Your <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span> tab is already up to date.</span></li>
+		<li><span lang="fr">Tape <code>/reload</code> (ou déconnecte-toi) : le jeu écrit le relevé sur le disque, le compagnon l'envoie au serveur, et les compagnons de toute la guilde le récupèrent. Chacun le voit à son tour après son prochain <code>/reload</code>, et tout de suite sur Discord.</span><span lang="en">Type <code>/reload</code> (or log out): the game writes the record to disk, the companion sends it to the server, and the whole guild's companions pick it up. Everyone sees it after their own next <code>/reload</code>, and right away on Discord.</span></li>
+	</ol>
+</div>
+<aside class="callout c-note"><p class="callout-title"><span lang="fr">Bon à savoir</span><span lang="en">Good to know</span></p><p><span lang="fr"><strong>Onglets réservés.</strong> Tu ne relèves que les onglets que ton rang peut voir. Les autres restent tels qu'un membre qui y a accès les a relevés la dernière fois : ton relevé ne les efface pas. Une fois relevé, un onglet est visible par toute la guilde.</span><span lang="en"><strong>Restricted tabs.</strong> You only record the tabs your rank can see. The others stay as a member with access last recorded them: your record doesn't erase them. Once recorded, a tab is visible to the whole guild.</span></p></aside>
+<aside class="callout c-tip"><p class="callout-title"><span lang="fr">Astuce</span><span lang="en">Tip</span></p><p><span lang="fr">Chaque onglet garde son relevé le plus récent, quel que soit le membre qui l'a fait. Le relevé est une photo : un retrait fait par quelqu'un sans Guildkeep n'apparaît qu'au relevé suivant.</span><span lang="en">Each tab keeps its most recent record, whoever made it. The record is a snapshot: a withdrawal by someone without Guildkeep only shows up at the next record.</span></p></aside>
+</section>
+
+<section>
+<h2 id="consulter"><a class="anchor" href="#consulter" aria-hidden="true" tabindex="-1">#</a><span lang="fr">Tutoriel : consulter la banque et chercher un objet</span><span lang="en">Tutorial: browse the bank and find an item</span></h2>
+<div class="rights"><span class="badge b-all"><span lang="fr">Tout membre</span><span lang="en">Any member</span></span></div>
+<div class="howto">
+	<h3><span class="where"><span lang="fr">En jeu</span><span lang="en">In game</span></span><span lang="fr">Onglet Banque</span><span lang="en">Bank tab</span></h3>
+	<ol class="steps">
+		<li><span lang="fr">Ouvre l'onglet <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span> (ou <code>/gkeep banque</code>). En haut à gauche : l'or de la guilde et l'heure de son relevé.</span><span lang="en">Open the <span lang="fr"><span class="ui tab">Banque</span></span><span lang="en"><span class="ui tab">Banque</span> <span class="gloss">(Bank)</span></span> tab (or <code>/gkeep banque</code>). Top left: the guild's gold and when it was recorded.</span></li>
+		<li><span lang="fr"><span lang="fr"><span class="ui">Toute la banque</span></span><span lang="en"><span class="ui">Toute la banque</span> <span class="gloss">(Whole bank)</span></span> liste chaque objet, toutes piles réunies, avec sa quantité dans chaque onglet.</span><span lang="en"><span lang="fr"><span class="ui">Toute la banque</span></span><span lang="en"><span class="ui">Toute la banque</span> <span class="gloss">(Whole bank)</span></span> lists every item, all stacks added up, with its quantity in each tab.</span></li>
+		<li><span lang="fr">Clique un onglet (par exemple <span class="ui">1. Consommables</span>) : il s'affiche comme en jeu, en grille de 98 emplacements, avec qui l'a relevé et quand. Survole un objet pour son infobulle ; <kbd class="key">Maj</kbd>+clic le met dans le chat.</span><span lang="en">Click a tab (for example <span class="ui">1. Consommables</span>): it shows as in game, as a 98-slot grid, with who recorded it and when. Hover an item for its tooltip; <kbd class="key">Shift</kbd>+click puts it in chat.</span></li>
+		<li><span lang="fr">Le champ <span lang="fr"><span class="ui opt">Chercher un objet</span></span><span lang="en"><span class="ui opt">Chercher un objet</span> <span class="gloss">(Search an item)</span></span> trouve un objet par une partie de son nom, dans toute la banque ou dans l'onglet choisi.</span><span lang="en">The <span lang="fr"><span class="ui opt">Chercher un objet</span></span><span lang="en"><span class="ui opt">Chercher un objet</span> <span class="gloss">(Search an item)</span></span> field finds an item by part of its name, in the whole bank or in the chosen tab.</span></li>
+		<li><span lang="fr">En bas à gauche, l'addon signale les onglets que personne n'a encore pu relever.</span><span lang="en">Bottom left, the addon points out the tabs nobody has been able to record yet.</span></li>
+	</ol>
+</div>
+<div class="howto">
+	<h3><span class="where">Discord</span><span lang="fr">Les commandes de la banque</span><span lang="en">The bank commands</span></h3>
+	<ul>
+		<li><span lang="fr"><code class="d"><span lang="fr">/gkeep-guilde banque voir</span><span lang="en">/gkeep-guild bank show</span></code> : l'or et un résumé de chaque onglet (emplacements occupés, qui l'a relevé et quand, objets les plus nombreux) ; option <code>onglet</code> pour le contenu complet d'un onglet.</span><span lang="en"><code class="d"><span lang="fr">/gkeep-guilde banque voir</span><span lang="en">/gkeep-guild bank show</span></code>: the gold and a summary of each tab (occupied slots, who recorded it and when, most plentiful items); <code>tab</code> option for a tab's full content.</span></li>
+		<li><span lang="fr"><code class="d"><span lang="fr">/gkeep-guilde banque chercher</span><span lang="en">/gkeep-guild bank search</span></code> : trouver un objet, avec sa quantité totale et par onglet (la liste propose les objets en banque).</span><span lang="en"><code class="d"><span lang="fr">/gkeep-guilde banque chercher</span><span lang="en">/gkeep-guild bank search</span></code>: find an item, with its total quantity and per tab (the list suggests the items in the bank).</span></li>
+	</ul>
+</div>
+<aside class="callout c-note"><p class="callout-title"><span lang="fr">Bon à savoir</span><span lang="en">Good to know</span></p><p><span lang="fr">Le relevé lui-même ne peut se faire qu'en jeu : il faut ouvrir la banque auprès d'un banquier. Le tableau de bord (<code class="d"><span lang="fr">/gkeep tableau voir</span><span lang="en">/gkeep home show</span></code> et l'onglet <span lang="fr"><span class="ui tab">Tableau</span></span><span lang="en"><span class="ui tab">Tableau</span> <span class="gloss">(Dashboard)</span></span>) montre aussi l'or et la fraîcheur du dernier relevé.</span><span lang="en">The recording itself can only happen in game: someone has to open the bank at a banker. The dashboard (<code class="d"><span lang="fr">/gkeep tableau voir</span><span lang="en">/gkeep home show</span></code> and the <span lang="fr"><span class="ui tab">Tableau</span></span><span lang="en"><span class="ui tab">Tableau</span> <span class="gloss">(Dashboard)</span></span> tab) also shows the gold and how fresh the last record is.</span></p></aside>
+</section>
+<nav class="doc-pager" aria-label="Pages voisines / Adjacent pages">
+<a class="prev" href="/docs/quetes.html" rel="prev"><small><span lang="fr">← Précédent</span><span lang="en">← Previous</span></small><b><span lang="fr">Quêtes</span><span lang="en">Quests</span></b></a>
+<a class="next" href="/docs/communication.html" rel="next"><small><span lang="fr">Suivant →</span><span lang="en">Next →</span></small><b><span lang="fr">Communication</span><span lang="en">Communication</span></b></a>
+</nav>
+</main>
+</div>
+
+<footer class="foot">
+	<span><span lang="fr">Outil de guilde pour WoW: Forever</span><span lang="en">Guild tool for WoW: Forever</span></span>
+	<nav aria-label="Pied de page / Footer">
+		<a href="/"><span lang="fr">Accueil</span><span lang="en">Home</span></a>
+		<a href="/docs/"><span lang="fr">Documentation</span><span lang="en">Documentation</span></a>
+		<a href="/confidentialite.html"><span lang="fr">Confidentialité</span><span lang="en">Privacy</span></a>
+		<a href="/conditions.html"><span lang="fr">Conditions</span><span lang="en">Terms</span></a>
+		<a href="https://github.com/AntoineRenoux/GuildProfessions" rel="noopener"><span lang="fr">Code source</span><span lang="en">Source code</span></a>
+	</nav>
+	<span class="end">2026</span>
+	<span class="credit"><span lang="fr">World of Warcraft est une marque de Blizzard Entertainment ; Guildkeep n'y est pas affilié.</span><span lang="en">World of Warcraft is a trademark of Blizzard Entertainment; Guildkeep is not affiliated.</span></span>
+</footer>
+
+<script src="/site.js?v=6" defer></script>
+</body>
+</html>

@@ -18,7 +18,8 @@ public sealed record ExportDto(
 	List<ExportRaidDto>? Raids = null,
 	List<ExportCatalogRecipeDto>? Catalog = null,
 	ExportCommunicationDto? Communication = null,
-	ExportProfilesDto? Profiles = null)
+	ExportProfilesDto? Profiles = null,
+	ExportGuildBankDto? GuildBank = null)
 {
 	/// <summary>Modules absents de cet export (lu dans l'en-tête de la réponse, pas dans le JSON).</summary>
 	[System.Text.Json.Serialization.JsonIgnore]
@@ -121,7 +122,9 @@ public sealed record UploadPayload(
 	List<UploadLootCorrection>? LootCorrections = null,
 	List<UploadOffer>? Offers = null,
 	UploadCommunication? Communication = null,
-	UploadProfiles? Profiles = null);
+	UploadProfiles? Profiles = null,
+	// Relevés de la banque de guilde faits en jeu (un par guilde du poste).
+	List<UploadGuildBank>? GuildBanks = null);
 
 public sealed record UploadOrder(
 	string ClientId,
@@ -401,3 +404,24 @@ public sealed record UploadVersion(string Character, string Version);
 public sealed record UploadRosterChange(string Character, string Kind, long At, string? By = null);
 
 public sealed record UploadOnboardingStep(string Character, string Step, bool Done, string By, long At);
+
+// ---- Banque de guilde ----
+
+/// <summary>
+/// Relevé de la banque de guilde, fait en jeu par le personnage By à
+/// l'ouverture de la banque. Seuls les onglets qu'il a le droit de voir y
+/// figurent ; chacun porte son heure de lecture et remplace l'onglet connu
+/// s'il est plus récent. At : heure de l'ouverture (nombre d'onglets, or).
+/// </summary>
+public sealed record UploadGuildBank(string By, long At, int? TabCount, long? Money, List<UploadGuildBankTab>? Tabs);
+
+/// <summary>Onglet lu en jeu (Index de 1 à 8) : le contenu exact de ses emplacements occupés.</summary>
+public sealed record UploadGuildBankTab(int Index, string? Name, string? Icon, long At, List<UploadGuildBankItem>? Items);
+
+/// <summary>Emplacement occupé (1 à 98) ; Link = chaîne « item:… » du jeu (suffixes, enchantements).</summary>
+public sealed record UploadGuildBankItem(int Slot, int ItemId, int Count, string? Name, int? Quality, string? Link);
+
+/// <summary>Banque de guilde connue du serveur : or, nombre d'onglets et dernier relevé de chaque onglet.</summary>
+public sealed record ExportGuildBankDto(long? Money, long MoneyAt, int TabCount, long At, List<ExportGuildBankTabDto> Tabs);
+
+public sealed record ExportGuildBankTabDto(int Index, string Name, string? Icon, string By, long At, List<UploadGuildBankItem> Items);

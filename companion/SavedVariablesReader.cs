@@ -27,16 +27,17 @@ public static class SavedVariablesReader
 		var lootCorrections = ReadLootCorrections(db.GetTable("lootCorrections"));
 		var communication = CommunicationLua.Read(db);
 		var profiles = ProfilesLua.Read(db);
+		var guildBanks = GuildBankLua.Read(db);
 		var hasEventData = events is not null || signups is not null || placements is not null ||
 			reserves is not null || hardReserves is not null || duties is not null ||
 			raids is not null || loot is not null || attendanceCorrections is not null || lootCorrections is not null ||
-			offers is not null || communication is not null || profiles is not null;
+			offers is not null || communication is not null || profiles is not null || guildBanks is not null;
 		if (charactersTable is null || charactersTable.Map.Count == 0)
 		{
 			return orders is null && orderActions is null && !hasEventData
 				? null
 				: new UploadPayload([], orders, orderActions, null, events, signups, placements, reserves, hardReserves, duties,
-					raids, loot, attendanceCorrections, lootCorrections, offers, communication, profiles);
+					raids, loot, attendanceCorrections, lootCorrections, offers, communication, profiles, guildBanks);
 		}
 
 		var recipeNames = new Dictionary<int, string>();
@@ -129,7 +130,7 @@ public static class SavedVariablesReader
 		return characters.Count == 0 && orders is null && orderActions is null && !hasEventData
 			? null
 			: new UploadPayload(characters, orders, orderActions, null, events, signups, placements, reserves, hardReserves, duties,
-				raids, loot, attendanceCorrections, lootCorrections, offers, communication, profiles);
+				raids, loot, attendanceCorrections, lootCorrections, offers, communication, profiles, guildBanks);
 	}
 
 	// Clé d'un événement : numérique = id serveur, sinon id client (créé en jeu, pas encore synchronisé).

@@ -769,7 +769,7 @@
 	},
 	"gkeep-guild": {
 		"name": "gkeep-guilde",
-		"description": "Guildkeep : annonces, charte et objectifs de la guilde",
+		"description": "Guildkeep : annonces, charte, objectifs et banque de la guilde",
 		"announce": {
 			"name": "annonce",
 			"description": "Annonces de la guilde et leurs modèles",
@@ -959,6 +959,26 @@
 				"goal": {
 					"name": "objectif",
 					"description": "L'objectif"
+				}
+			}
+		},
+		"bank": {
+			"name": "banque",
+			"description": "Contenu de la banque de guilde, tel que vu en jeu",
+			"show": {
+				"name": "voir",
+				"description": "Banque de guilde : or et onglets, ou le contenu d'un onglet",
+				"tab": {
+					"name": "onglet",
+					"description": "Un onglet (par défaut : le résumé de tous)"
+				}
+			},
+			"search": {
+				"name": "chercher",
+				"description": "Trouver un objet dans la banque de guilde",
+				"item": {
+					"name": "objet",
+					"description": "Nom de l'objet (ou une partie)"
 				}
 			}
 		}

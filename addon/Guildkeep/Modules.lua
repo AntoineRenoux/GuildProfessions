@@ -37,6 +37,8 @@ M.LIST = {
 		description = "Relevé de la présence en raid et du butin reçu, corrections des officiers." },
 	{ id = "quests", label = "Quêtes", parts = { "data", "ui" },
 		description = "Quêtes élites, de donjon et de raid partagées dans la guilde." },
+	{ id = "bank", label = "Banque de guilde", parts = { "data", "ui" },
+		description = "Contenu de la banque de guilde : relevé quand tu l'ouvres en jeu, partagé avec toute la guilde." },
 	{ id = "communication", label = "Communication", parts = { "data", "ui" },
 		description = "Annonces des officiers, charte de la guilde et objectifs communs." },
 	{ id = "profiles", label = "Profils et accueil", parts = { "data", "ui" },

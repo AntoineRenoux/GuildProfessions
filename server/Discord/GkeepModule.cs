@@ -39,8 +39,8 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 			.WithColor(Green)
 			.WithTitle(l.T("Guildkeep · aide", "Guildkeep · help"))
 			.WithDescription(l.T(
-				"La gestion de ta guilde, en jeu (addon) et ici. Trois commandes : `/gkeep` (compte, tableau, métiers, commandes de craft, profils, quêtes), `/gkeep-raid` (événements, réservations, présence, butin) et `/gkeep-guilde` (annonces, charte, objectifs).",
-				"Your guild's management, in game (addon) and here. Three commands: `/gkeep` (account, dashboard, professions, craft orders, profiles, quests), `/gkeep-raid` (events, reserves, attendance, loot) and `/gkeep-guild` (announcements, handbook, goals)."));
+				"La gestion de ta guilde, en jeu (addon) et ici. Trois commandes : `/gkeep` (compte, tableau, métiers, commandes de craft, profils, quêtes), `/gkeep-raid` (événements, réservations, présence, butin) et `/gkeep-guilde` (annonces, charte, objectifs, banque).",
+				"Your guild's management, in game (addon) and here. Three commands: `/gkeep` (account, dashboard, professions, craft orders, profiles, quests), `/gkeep-raid` (events, reserves, attendance, loot) and `/gkeep-guild` (announcements, handbook, goals, bank)."));
 		if (guildContext.Guild is null)
 		{
 			embed.AddField(l.T("Pas encore installé", "Not set up yet"), l.T(
@@ -65,9 +65,11 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 				"`/gkeep-raid attendance summary`, `player`, `raids`, `raid` real attendance (30, 60, 90 days) · `/gkeep-raid loot list` the loot history · `correct`, `void` for officers"))
 			.AddField(l.T("Vie de la guilde", "Guild life"), l.T(
 				"`/gkeep-guilde annonce liste`, `/gkeep-guilde charte lire` et `/gkeep-guilde objectif liste` pour suivre la vie de la guilde · `objectif contribuer` pour participer · publier, écrire et créer pour les officiers\n" +
-				"`/gkeep quete liste` les quêtes élites, de donjon et de raid des membres · `qui` a une quête · `miennes` tes quêtes et qui les a aussi",
+				"`/gkeep quete liste` les quêtes élites, de donjon et de raid des membres · `qui` a une quête · `miennes` tes quêtes et qui les a aussi\n" +
+				"`/gkeep-guilde banque voir` l'or et les onglets de la banque de guilde · `chercher` un objet (relevée en jeu à l'ouverture de la banque)",
 				"`/gkeep-guild announce list`, `/gkeep-guild handbook show` and `/gkeep-guild goal list` keep up with guild life · `goal contribute` to take part · post, edit and create for officers\n" +
-				"`/gkeep quest list` members' elite, dungeon and raid quests · `who` has a quest · `mine` your quests and who else has them"))
+				"`/gkeep quest list` members' elite, dungeon and raid quests · `who` has a quest · `mine` your quests and who else has them\n" +
+				"`/gkeep-guild bank show` the guild bank's gold and tabs · `search` an item (recorded in game when the bank is opened)"))
 			.AddField(l.T("Profils et accueil", "Profiles and onboarding"), l.T(
 				"`/gkeep tableau voir` ton tableau de bord : événements, annonces, commandes, présence et accueil\n" +
 				"`/gkeep profil voir` le profil d'un joueur · `modifier` rôles, disponibilités, note · `arrivees` arrivées et départs · `versions` versions de l'addon (officier)\n" +

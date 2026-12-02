@@ -58,6 +58,7 @@ public static class DataLuaWriter
 			AppendCatalog(builder, export, "\t\t\t");
 			CommunicationLua.Append(builder, export, "\t\t\t", Quote);
 			ProfilesLua.Append(builder, export, "\t\t\t", Quote);
+			GuildBankLua.Append(builder, export, "\t\t\t", Quote);
 			builder.AppendLine("\t\t},");
 		}
 		builder.AppendLine("\t},");

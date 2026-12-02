@@ -266,6 +266,9 @@ function Wow.New(options)
 		professions = options.professions, equipment = options.equipment or {}, quests = options.quests or {},
 		raid = nil, -- { instance, members = { { nom, rang, classe, en ligne } } }
 		spells = options.spells or {},
+		-- Banque de guilde : { money, tabs = { { name, icon, viewable, items = { [emplacement] = { link, count, quality } } } } }.
+		-- Le contenu d'un onglet n'est connu du client qu'une fois demandé (QueryGuildBankTab) puis reçu (AnswerBankQueries).
+		guildBank = options.guildBank, bankQueries = {},
 		talents = options.talents or { { "Armes", 31 }, { "Fureur", 20 }, { "Protection", 0 } },
 		fileErrors = {},
 	}, Game)
@@ -538,6 +541,34 @@ function Game:BuildEnv()
 		IsQuestFlaggedCompleted = function() return false end,
 	}
 
+	-- Banque de guilde
+	local function BankTab(tab)
+		return game.guildBank and game.guildBank.tabs[tab]
+	end
+	api.GetNumGuildBankTabs = function() return game.guildBank and #game.guildBank.tabs or 0 end
+	api.GetGuildBankTabInfo = function(tab)
+		local t = BankTab(tab)
+		if t then
+			return t.name, t.icon or 133784, t.viewable ~= false, true, 0, 0
+		end
+	end
+	api.QueryGuildBankTab = function(tab)
+		game.bankQueries[#game.bankQueries + 1] = tab
+	end
+	api.GetGuildBankItemLink = function(tab, slot)
+		local t = BankTab(tab)
+		local item = t and t.loaded and t.items[slot]
+		return item and item.link or nil
+	end
+	api.GetGuildBankItemInfo = function(tab, slot)
+		local t = BankTab(tab)
+		local item = t and t.loaded and t.items[slot]
+		if item then
+			return 134400, item.count or 1, false, false, item.quality or 1
+		end
+	end
+	api.GetGuildBankMoney = function() return game.guildBank and game.guildBank.money or 0 end
+
 	-- Messages d'addon
 	api.C_ChatInfo = {
 		RegisterAddonMessagePrefix = function(prefix)
@@ -697,6 +728,34 @@ function Game:Login()
 	self:Fire("ADDON_LOADED", "Guildkeep")
 	self:Fire("PLAYER_LOGIN")
 	return self
+end
+
+-- Banque de guilde ouverte auprès d'un banquier (événement du client moderne).
+function Game:OpenGuildBank()
+	self:Fire("PLAYER_INTERACTION_MANAGER_FRAME_SHOW", 10)
+end
+
+function Game:CloseGuildBank()
+	self:Fire("PLAYER_INTERACTION_MANAGER_FRAME_HIDE", 10)
+end
+
+-- Le serveur répond aux onglets demandés : leur contenu arrive, un événement par onglet
+-- (et les demandes faites en réponse sont servies à leur tour). Rend le nombre d'onglets servis.
+function Game:AnswerBankQueries()
+	local served = 0
+	for _ = 1, 20 do
+		local queries = self.bankQueries
+		if #queries == 0 then
+			break
+		end
+		self.bankQueries = {}
+		for _, tab in ipairs(queries) do
+			self.guildBank.tabs[tab].loaded = true
+			served = served + 1
+			self:Fire("GUILDBANKBAGSLOTS_CHANGED")
+		end
+	end
+	return served
 end
 
 -- Exécute les minuteries en attente (et celles qu'elles programment).

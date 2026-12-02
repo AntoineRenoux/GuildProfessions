@@ -722,6 +722,42 @@ namespace GuildProfessions.Server.Migrations
                     b.ToTable("Guilds");
                 });
 
+            modelBuilder.Entity("GuildProfessions.Server.Data.GuildBank", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("At")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("GuildId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("Money")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("MoneyAt")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("TabCount")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("TabsJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("GuildId")
+                        .IsUnique();
+
+                    b.ToTable("GuildBanks");
+                });
+
             modelBuilder.Entity("GuildProfessions.Server.Data.GuildEvent", b =>
                 {
                     b.Property<int>("Id")
@@ -1359,6 +1395,15 @@ namespace GuildProfessions.Server.Migrations
                         .IsRequired();
 
                     b.Navigation("Goal");
+                });
+
+            modelBuilder.Entity("GuildProfessions.Server.Data.GuildBank", b =>
+                {
+                    b.HasOne("GuildProfessions.Server.Data.Guild", null)
+                        .WithMany()
+                        .HasForeignKey("GuildId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("GuildProfessions.Server.Data.GuildEvent", b =>
