@@ -24,7 +24,9 @@ public sealed record UploadOutcome(UploadResult Result, IReadOnlyList<string> Fa
 /// avertissement ; les autres sont appliqués quand même, et la réponse garde
 /// la même forme (version et avertissements). Les envois d'une même guilde
 /// passent l'un après l'autre : SQLite n'a qu'un écrivain, deux transactions
-/// longues simultanées finiraient en « base verrouillée ».
+/// longues simultanées finiraient en « base verrouillée ». Ce verrou vaut
+/// pour un processus : un /import Discord (processus du bot) et un envoi du
+/// compagnon (API) restent départagés par l'attente de SQLite (30 s).
 /// </summary>
 public sealed class UploadIngestion(
 	AppDbContext db,

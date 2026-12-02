@@ -1,6 +1,11 @@
+# Deux conteneurs, une même image : « server » sert le site et l'API, « bot »
+# fait tourner le bot Discord dans son propre processus. L'un peut planter ou
+# redémarrer sans emporter l'autre ; ils partagent la base SQLite de ./data.
+# Construire et lancer les deux : docker compose up -d --build server bot
 services:
   server:
     build: ./server
+    image: guildkeep-server
     restart: unless-stopped
     ports:
       # Local seulement : Caddy (TLS) est la seule porte d'entrée ; l'API en HTTP
@@ -8,14 +13,33 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       # Valeurs fournies par un fichier .env à côté de ce compose (jamais commité).
+      # L'API garde le token : elle envoie elle-même ses messages Discord (REST, sans gateway).
       Discord__Token: ${DISCORD_TOKEN:?DISCORD_TOKEN manquant dans .env}
-      Discord__GuildIds: ${DISCORD_GUILD_IDS:-}
       # « Se connecter avec Discord » depuis le compagnon (OAuth2) : vides, le bouton répond « pas encore disponible ».
       Discord__ApplicationId: ${DISCORD_APPLICATION_ID:-}
       Discord__ClientSecret: ${DISCORD_CLIENT_SECRET:-}
       Api__PublicUrl: ${API_PUBLIC_URL:-}
       Site__BaseUrl: ${SITE_BASE_URL:-}
+      # Fiche Microsoft Store du compagnon : vide tant qu'il n'y est pas publié (pas de bouton Store sur /rejoindre).
+      Store__Url: ${STORE_URL:-}
     volumes:
       - ./data:/data
       # Zips addon + compagnon servis par la landing page (/downloads/...).
       - ./downloads:/app/wwwroot/downloads:ro
+
+  bot:
+    # Image construite par le service server (pas de second build).
+    image: guildkeep-server
+    pull_policy: never
+    command: ["bot"]
+    restart: unless-stopped
+    # L'API migre la base au démarrage ; le bot attend que le schéma soit à jour.
+    depends_on:
+      - server
+    environment:
+      Discord__Token: ${DISCORD_TOKEN:?DISCORD_TOKEN manquant dans .env}
+      Discord__GuildIds: ${DISCORD_GUILD_IDS:-}
+      Api__PublicUrl: ${API_PUBLIC_URL:-}
+      Site__BaseUrl: ${SITE_BASE_URL:-}
+    volumes:
+      - ./data:/data

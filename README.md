@@ -6,7 +6,7 @@ Ouvert à toutes les guildes : un administrateur de serveur Discord crée la sie
 | Composant | Rôle |
 |---|---|
 | [`addon/Guildkeep/`](addon/Guildkeep/) | Addon Lua (TOC 16001) : fenêtre native à trois onglets (Métiers, Membres, Commandes), ouverte par `/gkeep` ou par l'onglet ajouté à la fenêtre de guilde. Choisit les données de la guilde du personnage connecté. |
-| [`server/`](server/) | Bot Discord (Discord.Net) + API HTTP (ASP.NET minimal) + SQLite, partagés par toutes les guildes, déployés sur VPS |
+| [`server/`](server/) | API HTTP et site (ASP.NET minimal) + bot Discord (Discord.Net) + SQLite, partagés par toutes les guildes, déployés sur VPS en deux conteneurs (même image) |
 | [`companion/`](companion/) | Compagnon .NET sur le PC du joueur : écrit `Data.lua` (serveur → jeu), envoie les `SavedVariables` (jeu → serveur), installe et met à jour l'addon, envoie les tickets « Signaler un bug » |
 
 Un addon WoW n'a accès ni au réseau ni au disque : le compagnon fait le pont, sur le modèle de GatherMate2 et du WeakAuras Companion.
@@ -31,7 +31,8 @@ Une seule base : chaque donnée porte l'identifiant de sa guilde, et `AppDbConte
 ```bash
 # SDK .NET 10 requis
 dotnet test GuildProfessions.slnx
-dotnet run --project server                # API sur http://localhost:5000, bot off sans Discord:Token
+dotnet run --project server                # site + API sur http://localhost:5000 (migre la base)
+dotnet run --project server -- bot         # bot Discord seul, dans un autre terminal (Discord:Token requis)
 dotnet dotnet-ef migrations add <Nom> --project server/GuildProfessions.Server.csproj
 ```
 
@@ -39,7 +40,11 @@ Pour essayer le bot : un bot de test dans `server/appsettings.Local.json` (gitig
 
 ## Production (VPS)
 
-`cp .env.example .env`, remplir, puis `docker compose up -d --build`. En production `DISCORD_GUILD_IDS` reste vide : commandes globales, disponibles sur tout serveur qui invite le bot.
+`cp .env.example .env`, remplir, puis `docker compose up -d --build server bot`. En production `DISCORD_GUILD_IDS` reste vide : commandes globales, disponibles sur tout serveur qui invite le bot.
+
+Deux conteneurs construits depuis la même image (`guildkeep-server`) : **`server`** sert le site et l'API (et migre la base au démarrage), **`bot`** lance le même programme avec l'argument `bot` (`server/Hosting/BotHost.cs`) : gateway Discord, commandes, réalignement des pseudos, purge des guildes retirées. Un crash ou une charge du bot ne touche plus le site ni l'API, et inversement. Les messages Discord que déclenche l'API (commande de craft passée depuis le jeu, annonce, ticket de bug) partent d'un client REST propre à l'API, même si le bot est arrêté. Les deux partagent la base SQLite de `./data` (journal WAL) ; le bot attend que l'API ait appliqué les migrations avant de se connecter.
+
+Le `docker-compose.yml` du VPS (`/docker/guildprofessions`) est distinct de celui du dépôt : il doit contenir le service `bot` (copié du compose du dépôt) et `image: guildkeep-server` sous `server`. Sans eux, `scripts/deploy-server.sh` refuse de déployer.
 
 Création du bot (une fois) : [discord.com/developers/applications](https://discord.com/developers/applications) → New Application → onglet **Bot** → Reset Token (= `DISCORD_TOKEN`), et cocher **Public Bot**. Lien d'invitation :
 `https://discord.com/oauth2/authorize?client_id=<APPLICATION_ID>&scope=bot+applications.commands&permissions=134268928`
@@ -54,7 +59,7 @@ Chaque PR et chaque commit sur `main` passent par GitHub Actions (`.github/workf
 Toujours depuis `main`, par GitHub Actions : **Actions → Publication → Run workflow**, puis approuver dans l'environnement `production`. Le workflow rejoue toute la CI, puis :
 
 - empaquette et publie l'addon et le compagnon sur le VPS (`scripts/package-companion.sh --deploy`, version `1.0.<nombre de commits>`) — et sur CurseForge si la case est cochée ;
-- redéploie le serveur (`scripts/deploy-server.sh` : remplace `server/` dans `/docker/guildprofessions` et reconstruit le conteneur, sans toucher au `docker-compose.yml` du VPS), puis vérifie `/healthz` et l'enregistrement des commandes Discord.
+- redéploie le serveur (`scripts/deploy-server.sh` : vérifie que le compose du VPS a le service `bot`, remplace `server/` dans `/docker/guildprofessions`, reconstruit l'image et relance les conteneurs `server` et `bot`, sans toucher au `docker-compose.yml` du VPS), puis vérifie `/healthz` et l'enregistrement des commandes Discord dans le journal du bot.
 
 Une seule publication à la fois. Les compagnons installés se mettent à jour, addon compris, au prochain lancement de WoW.
 
