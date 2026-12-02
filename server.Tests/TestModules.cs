@@ -50,6 +50,7 @@ internal sealed class TestModules : IDisposable
 	public CommunicationService Communication => Get<CommunicationService>();
 	public ProfileService Profiles => Get<ProfileService>();
 	public HomeDashboard Home => Get<HomeDashboard>();
+	public GuildBankService Bank => Get<GuildBankService>();
 	public UploadIngestion Ingestion => Get<UploadIngestion>();
 	public ExportBuilder Export => Get<ExportBuilder>();
 	public IDataVersion DataVersion => Get<IDataVersion>();

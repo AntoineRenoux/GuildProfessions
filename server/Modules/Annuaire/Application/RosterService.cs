@@ -240,6 +240,10 @@ public sealed class RosterService(AppDbContext db, IDataVersion dataVersion, Bot
 			{
 				character.IsOfficer = officer;
 			}
+			if (uploaded.Rank is { } rank && rank is >= 0 and <= 20 && MayChangeGuildRank(channel, rank, character.GuildRank, character.MemberId is not null))
+			{
+				character.GuildRank = rank;
+			}
 			if (uploaded.Equipment is { Count: > 0 })
 			{
 				character.EquipmentJson = System.Text.Json.JsonSerializer.Serialize(uploaded.Equipment);
@@ -297,6 +301,19 @@ public sealed class RosterService(AppDbContext db, IDataVersion dataVersion, Bot
 	{
 		UploadSource.PersonalToken => true,
 		UploadSource.GuildToken => !officer && !linked,
+		_ => false,
+	};
+
+	/// <summary>
+	/// Rang dans la guilde (droits de vue de la banque) : même confiance que le
+	/// rang d'officier. Le token de guilde, partagé par tout le pack, ne peut que
+	/// baisser le rang d'un personnage lié (rang plus grand), ou poser celui d'un
+	/// personnage qui n'est encore lié à personne.
+	/// </summary>
+	private static bool MayChangeGuildRank(UploadSource source, int rank, int? current, bool linked) => source switch
+	{
+		UploadSource.PersonalToken => true,
+		UploadSource.GuildToken => !linked || (current is { } known && rank >= known),
 		_ => false,
 	};
 

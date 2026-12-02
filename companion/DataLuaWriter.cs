@@ -29,9 +29,10 @@ public static class DataLuaWriter
 	/// <summary>Signature d'exports reçus : celle des versions, avec la marque des exports partiels.</summary>
 	public static string Signature(IReadOnlyList<ExportDto> exports) =>
 		SignaturePrefix + string.Join(";", exports
-			.Select(e => (Key: e.GuildName ?? "", e.Version, e.Partial))
+			.Select(e => (Key: e.GuildName ?? "", e.Version, e.Partial, Ranks: e.ViewerRanks))
 			.OrderBy(entry => entry.Key, StringComparer.Ordinal)
-			.Select(entry => $"{entry.Key}={entry.Version.ToString(CultureInfo.InvariantCulture)}{(entry.Partial ? PartialMarker : "")}"));
+			.Select(entry => $"{entry.Key}={entry.Version.ToString(CultureInfo.InvariantCulture)}{(entry.Partial ? PartialMarker : "")}" +
+				(entry.Ranks.Count > 0 ? "@" + string.Join(",", entry.Ranks.Order()) : "")));
 
 	/// <summary>Vrai si le Data.lua existant a été écrit pour exactement ces versions (exports complets).</summary>
 	public static bool IsCurrent(string path, IReadOnlyDictionary<string, long> versions) => HasSignature(path, Signature(versions));
@@ -58,6 +59,7 @@ public static class DataLuaWriter
 			AppendCatalog(builder, export, "\t\t\t");
 			CommunicationLua.Append(builder, export, "\t\t\t", Quote);
 			ProfilesLua.Append(builder, export, "\t\t\t", Quote);
+			GuildBankLua.Append(builder, export, "\t\t\t", Quote);
 			builder.AppendLine("\t\t},");
 		}
 		builder.AppendLine("\t},");

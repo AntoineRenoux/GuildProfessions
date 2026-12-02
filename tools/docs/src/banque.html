@@ -1,0 +1,70 @@
+title: module Banque de guilde
+description: Le module Banque de guilde de Guildkeep : le contenu exact de la banque de guilde, relevé quand un membre l'ouvre en jeu et partagé avec toute la guilde, en jeu et sur Discord.
+lead: [[Le contenu de la banque de guilde, onglet par onglet, sans aller voir un banquier. Il suffit qu'un membre avec Guildkeep ouvre la banque en jeu : après son {g:/reload}, toute la guilde la voit, en jeu et sur Discord.||The guild bank's content, tab by tab, without visiting a banker. A member with Guildkeep just needs to open the bank in game: after their {g:/reload}, the whole guild sees it, in game and on Discord.]]
+---
+<section>
+<h2 id="a-quoi-ca-sert">[[À quoi ça sert||What it's for]]</h2>
+<p>[[Savoir ce qu'il reste en banque (potions, composants, or) avant un raid ou une commande de craft, chercher un objet, voir qui a relevé la banque et quand. Les objets gardent leur lien exact : suffixes (« de l'Ours »), enchantements et infobulles.||Know what's left in the bank (potions, materials, gold) before a raid or a craft order, find an item, see who recorded the bank and when. Items keep their exact link: suffixes ("of the Bear"), enchantments and tooltips.]]</p>
+<figure class="mock" data-ui>
+	<div class="wow">
+		<div class="bar-line"><span class="gold">123 po 45 pa</span><span class="soft" style="margin-left:auto;font-size:12px">[[Chercher un objet||Search an item]]</span></div>
+		<div class="wow-row"><span class="wow-ico">≡</span><span>[[Toute la banque (31)||Whole bank (31)]]</span><span></span></div>
+		<div class="wow-row is-on"><span class="wow-ico">1</span><span>Consommables</span><span class="soft">18/98</span></div>
+		<div class="wow-row"><span class="wow-ico">2</span><span>Composants</span><span class="soft">13/98</span></div>
+		<div style="padding:6px 12px" class="soft">[[18/98 emplacements · relevé par Ysolde Brume il y a 2 h||18/98 slots · recorded by Ysolde Brume 2 h ago]]</div>
+	</div>
+	<figcaption>[[Maquette : l'or de la guilde, puis un bouton par onglet relevé ; l'onglet choisi s'affiche en grille de 98 emplacements, comme en jeu.||Mock-up: the guild's gold, then one button per recorded tab; the chosen tab shows as a 98-slot grid, as in game.]]</figcaption>
+</figure>
+
+{tip}<p>[[<strong>Tutoriel en jeu.</strong> À la première ouverture de l'onglet {t:Banque||Bank}, un tutoriel pas à pas encadre chaque bouton et explique à quoi il sert. Tu peux le passer à tout moment, et le revoir avec le bouton {b:?} en haut à droite de la fenêtre ou {g:/gkeep tuto}.||<strong>In-game tutorial.</strong> The first time you open the {t:Banque||Bank} tab, a step-by-step tutorial highlights every button and explains what it does. You can skip it at any time, and replay it with the {b:?} button at the top right of the window or {g:/gkeep tuto}.]]</p>{/tip}
+</section>
+
+<section>
+<h2 id="relever">[[Tutoriel : relever la banque pour la guilde||Tutorial: record the bank for the guild]]</h2>
+<div class="rights">{who:all}</div>
+<div class="howto">
+	<h3><span class="where">[[En jeu||In game]]</span>[[Auprès d'un banquier||At a banker]]</h3>
+	<ol class="steps">
+		<li>[[Ouvre la banque de guilde auprès d'un banquier, comme d'habitude. Guildkeep lit alors chaque onglet que ton rang te permet de voir, l'un après l'autre (quelques secondes), ainsi que l'or.||Open the guild bank at a banker, as usual. Guildkeep then reads every tab your rank lets you see, one after the other (a few seconds), plus the gold.]]</li>
+		<li>[[Tant que la banque reste ouverte, tes dépôts et retraits sont suivis : le relevé reste exact.||While the bank stays open, your deposits and withdrawals are followed: the record stays exact.]]</li>
+		<li>[[En fermant la banque, le chat affiche « banque de guilde relevée (n onglets) ». Ton onglet {t:Banque||Bank} est déjà à jour.||When you close the bank, the chat shows "banque de guilde relevée (n onglets)". Your {t:Banque||Bank} tab is already up to date.]]</li>
+		<li>[[Tape {g:/reload} (ou déconnecte-toi) : le jeu écrit le relevé sur le disque, le compagnon l'envoie au serveur, et les compagnons de toute la guilde le récupèrent. Chacun le voit à son tour après son prochain {g:/reload}, et tout de suite sur Discord.||Type {g:/reload} (or log out): the game writes the record to disk, the companion sends it to the server, and the whole guild's companions pick it up. Everyone sees it after their own next {g:/reload}, and right away on Discord.]]</li>
+	</ol>
+</div>
+{note}<p>[[<strong>Onglets réservés.</strong> Tu ne relèves que les onglets que ton rang peut voir. Les autres restent tels qu'un membre qui y a accès les a relevés la dernière fois : ton relevé ne les efface pas.||<strong>Restricted tabs.</strong> You only record the tabs your rank can see. The others stay as a member with access last recorded them: your record doesn't erase them.]]</p>{/note}
+</section>
+
+<section>
+<h2 id="onglets-reserves">[[Qui voit quels onglets||Who sees which tabs]]</h2>
+<p>[[Guildkeep respecte les droits de la banque en jeu : chacun ne voit, dans l'onglet {t:Banque||Bank} comme sur Discord, que les onglets que son rang peut voir.||Guildkeep follows the bank's in-game rights: everyone only sees, in the {t:Banque||Bank} tab as on Discord, the tabs their rank can see.]]</p>
+<ul>
+	<li>[[<strong>Comment Guildkeep le sait.</strong> À chaque ouverture de la banque, l'addon note les onglets que le rang du joueur peut voir. Le dernier relevé de chaque rang fait foi : si les officiers changent les droits, le relevé suivant d'un membre de ce rang les met à jour.||<strong>How Guildkeep knows.</strong> Every time the bank is opened, the addon notes the tabs the player's rank can see. Each rank's latest record wins: if officers change the rights, the next record by a member of that rank updates them.]]</li>
+	<li>[[<strong>Un rang qui n'a jamais ouvert la banque</strong> voit ce qu'un rang plus bas a pu voir, rien de plus. Le maître de guilde voit tout. Tant qu'aucun membre d'un rang suffisant n'a relevé un onglet, il reste caché.||<strong>A rank that never opened the bank</strong> sees what a lower rank could see, nothing more. The guild master sees everything. Until a member of a high enough rank has recorded a tab, it stays hidden.]]</li>
+	<li>[[<strong>Le contenu caché ne quitte pas le serveur.</strong> Le compagnon déclare le rang de tes personnages et ne reçoit que les onglets qu'ils peuvent voir ; si tu as un officier et un reroll sur le même PC, l'onglet {t:Banque||Bank} les cache aussi au reroll. Sur Discord, ton rang est celui de tes personnages liés ({d:/gkeep lier||/gkeep link}) ; un administrateur « Gérer le serveur » voit tout.||<strong>Hidden content doesn't leave the server.</strong> The companion declares your characters' rank and only receives the tabs they can see; if you have an officer and an alt on the same PC, the {t:Banque||Bank} tab also hides them from the alt. On Discord, your rank is your linked characters' ({d:/gkeep lier||/gkeep link}); a "Manage Server" admin sees everything.]]</li>
+</ul>
+{tip}<p>[[Une promotion se voit après ton prochain {g:/reload} en jeu. Sur Discord, elle est prise en compte si ton compagnon est connecté avec Discord ({b:Se connecter avec Discord||Sign in with Discord} dans son menu) : sans cela, le rang enregistré pour un personnage déjà lié ne peut que baisser.||A promotion shows after your next {g:/reload} in game. On Discord, it's taken into account if your companion is signed in with Discord ({b:Se connecter avec Discord||Sign in with Discord} in its menu): otherwise, the rank recorded for an already linked character can only go down.]]</p>{/tip}
+{tip}<p>[[Chaque onglet garde son relevé le plus récent, quel que soit le membre qui l'a fait. Le relevé est une photo : un retrait fait par quelqu'un sans Guildkeep n'apparaît qu'au relevé suivant.||Each tab keeps its most recent record, whoever made it. The record is a snapshot: a withdrawal by someone without Guildkeep only shows up at the next record.]]</p>{/tip}
+</section>
+
+<section>
+<h2 id="consulter">[[Tutoriel : consulter la banque et chercher un objet||Tutorial: browse the bank and find an item]]</h2>
+<div class="rights">{who:all}</div>
+<div class="howto">
+	<h3><span class="where">[[En jeu||In game]]</span>[[Onglet Banque||Bank tab]]</h3>
+	<ol class="steps">
+		<li>[[Ouvre l'onglet {t:Banque||Bank} (ou {g:/gkeep banque}). En haut à gauche : l'or de la guilde et l'heure de son relevé.||Open the {t:Banque||Bank} tab (or {g:/gkeep banque}). Top left: the guild's gold and when it was recorded.]]</li>
+		<li>[[{b:Toute la banque||Whole bank} liste chaque objet, toutes piles réunies, avec sa quantité dans chaque onglet.||{b:Toute la banque||Whole bank} lists every item, all stacks added up, with its quantity in each tab.]]</li>
+		<li>[[Clique un onglet (par exemple {b:1. Consommables}) : il s'affiche comme en jeu, en grille de 98 emplacements, avec qui l'a relevé et quand. Survole un objet pour son infobulle ; {k:Maj}+clic le met dans le chat.||Click a tab (for example {b:1. Consommables}): it shows as in game, as a 98-slot grid, with who recorded it and when. Hover an item for its tooltip; {k:Shift}+click puts it in chat.]]</li>
+		<li>[[Le champ {o:Chercher un objet||Search an item} trouve un objet par une partie de son nom, dans toute la banque ou dans l'onglet choisi.||The {o:Chercher un objet||Search an item} field finds an item by part of its name, in the whole bank or in the chosen tab.]]</li>
+		<li>[[En bas à gauche, l'addon signale les onglets qui ne te sont pas affichés : réservés à d'autres rangs, ou pas encore relevés.||Bottom left, the addon points out the tabs not shown to you: reserved to other ranks, or not recorded yet.]]</li>
+	</ol>
+</div>
+<div class="howto">
+	<h3><span class="where">Discord</span>[[Les commandes de la banque||The bank commands]]</h3>
+	<ul>
+		<li>[[{d:/gkeep-guilde banque voir||/gkeep-guild bank show} : l'or et un résumé de chaque onglet (emplacements occupés, qui l'a relevé et quand, objets les plus nombreux) ; option <code>onglet</code> pour le contenu complet d'un onglet.||{d:/gkeep-guilde banque voir||/gkeep-guild bank show}: the gold and a summary of each tab (occupied slots, who recorded it and when, most plentiful items); <code>tab</code> option for a tab's full content.]]</li>
+		<li>[[{d:/gkeep-guilde banque chercher||/gkeep-guild bank search} : trouver un objet, avec sa quantité totale et par onglet (la liste propose les objets en banque).||{d:/gkeep-guilde banque chercher||/gkeep-guild bank search}: find an item, with its total quantity and per tab (the list suggests the items in the bank).]]</li>
+	</ul>
+</div>
+{note}<p>[[Le relevé lui-même ne peut se faire qu'en jeu : il faut ouvrir la banque auprès d'un banquier. Le tableau de bord ({d:/gkeep tableau voir||/gkeep home show} et l'onglet {t:Tableau||Dashboard}) montre aussi l'or et la fraîcheur du dernier relevé.||The recording itself can only happen in game: someone has to open the bank at a banker. The dashboard ({d:/gkeep tableau voir||/gkeep home show} and the {t:Tableau||Dashboard} tab) also shows the gold and how fresh the last record is.]]</p>{/note}
+</section>

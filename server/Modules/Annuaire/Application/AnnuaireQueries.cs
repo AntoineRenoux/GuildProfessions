@@ -102,7 +102,7 @@ public sealed class AnnuaireQueries(AppDbContext db, RosterService roster) : IAn
 	{
 		var characters = (member?.Characters ?? [])
 			.OrderBy(c => c.Id)
-			.Select(c => new LinkedCharacter(c.Id, c.Name, c.ClassFile, c.IsOfficer))
+			.Select(c => new LinkedCharacter(c.Id, c.Name, c.ClassFile, c.IsOfficer, c.GuildRank))
 			.ToList();
 		var main = characters.FirstOrDefault(c => c.Id == member?.MainCharacterId) ?? characters.FirstOrDefault();
 		return new DiscordActor(discordId, member?.DiscordName, characters, main, isServerAdmin || characters.Any(c => c.IsOfficer));
@@ -194,6 +194,12 @@ public sealed class AnnuaireQueries(AppDbContext db, RosterService roster) : IAn
 
 	public async Task<DirectorySize> SizeAsync(CancellationToken ct = default) =>
 		new(await db.Members.CountAsync(ct), await db.Characters.CountAsync(ct));
+
+	public async Task<IReadOnlyList<int>> MemberRanksAsync(int memberId, CancellationToken ct = default) =>
+		await db.Characters.Where(c => c.MemberId == memberId && c.GuildRank != null).Select(c => c.GuildRank!.Value).ToListAsync(ct);
+
+	public async Task<int?> LowestRankAsync(CancellationToken ct = default) =>
+		await db.Characters.MaxAsync(c => c.GuildRank, ct);
 
 	/// <summary>Métiers de la guilde puis ceux du jeu, contenant le texte tapé.</summary>
 	public async Task<IReadOnlyList<string>> ProfessionSuggestionsAsync(string typed, BotLanguage language, int max, CancellationToken ct = default)

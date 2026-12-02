@@ -18,13 +18,18 @@ public sealed record ExportDto(
 	List<ExportRaidDto>? Raids = null,
 	List<ExportCatalogRecipeDto>? Catalog = null,
 	ExportCommunicationDto? Communication = null,
-	ExportProfilesDto? Profiles = null)
+	ExportProfilesDto? Profiles = null,
+	ExportGuildBankDto? GuildBank = null)
 {
 	/// <summary>Modules absents de cet export (lu dans l'en-tête de la réponse, pas dans le JSON).</summary>
 	[System.Text.Json.Serialization.JsonIgnore]
 	public IReadOnlyList<string> FailedModules { get; init; } = [];
 
 	public bool Partial => FailedModules.Count > 0;
+
+	/// <summary>Rangs en jeu déclarés pour obtenir cet export (la banque en dépend) : un changement réécrit Data.lua.</summary>
+	[System.Text.Json.Serialization.JsonIgnore]
+	public IReadOnlyList<int> ViewerRanks { get; init; } = [];
 }
 
 public sealed record ExportOrderDto(
@@ -121,7 +126,9 @@ public sealed record UploadPayload(
 	List<UploadLootCorrection>? LootCorrections = null,
 	List<UploadOffer>? Offers = null,
 	UploadCommunication? Communication = null,
-	UploadProfiles? Profiles = null);
+	UploadProfiles? Profiles = null,
+	// Relevés de la banque de guilde faits en jeu (un par guilde du poste).
+	List<UploadGuildBank>? GuildBanks = null);
 
 public sealed record UploadOrder(
 	string ClientId,
@@ -232,7 +239,9 @@ public sealed record UploadCharacter(
 	// Rang d'officier relevé en jeu : autorise à gérer les événements des autres.
 	bool Officer = false,
 	// Quêtes partageables du journal (élite, donjon, raid) ; null = pas relevées, on garde les précédentes.
-	List<UploadQuest>? Quests = null);
+	List<UploadQuest>? Quests = null,
+	// Rang dans la guilde (0 = maître de guilde) ; null = inconnu, on garde celui en base.
+	int? Rank = null);
 
 /// <summary>Quête du journal : kind = elite | dungeon | raid ; Location = zone ou donjon (en-tête du journal).</summary>
 public sealed record UploadQuest(int Id, string Title, string Kind, string? Location, int? Level, bool Complete);
@@ -401,3 +410,34 @@ public sealed record UploadVersion(string Character, string Version);
 public sealed record UploadRosterChange(string Character, string Kind, long At, string? By = null);
 
 public sealed record UploadOnboardingStep(string Character, string Step, bool Done, string By, long At);
+
+// ---- Banque de guilde ----
+
+/// <summary>
+/// Relevé de la banque de guilde, fait en jeu par le personnage By à
+/// l'ouverture de la banque. Seuls les onglets qu'il a le droit de voir y
+/// figurent ; chacun porte son heure de lecture et remplace l'onglet connu
+/// s'il est plus récent. At : heure de l'ouverture (nombre d'onglets, or).
+/// Access : pour chaque rang de la guilde observé en jeu, les onglets qu'il peut voir.
+/// </summary>
+public sealed record UploadGuildBank(string By, long At, int? TabCount, long? Money, List<UploadGuildBankTab>? Tabs,
+	List<GuildBankAccessDto>? Access = null);
+
+/// <summary>Onglets (numéros) qu'un rang de la guilde peut voir (0 = maître de guilde), observé à l'heure At.</summary>
+public sealed record GuildBankAccessDto(int Rank, long At, List<int> Tabs);
+
+/// <summary>Onglet lu en jeu (Index de 1 à 8) : le contenu exact de ses emplacements occupés.</summary>
+public sealed record UploadGuildBankTab(int Index, string? Name, string? Icon, long At, List<UploadGuildBankItem>? Items);
+
+/// <summary>Emplacement occupé (1 à 98) ; Link = chaîne « item:… » du jeu (suffixes, enchantements).</summary>
+public sealed record UploadGuildBankItem(int Slot, int ItemId, int Count, string? Name, int? Quality, string? Link);
+
+/// <summary>
+/// Banque de guilde connue du serveur, limitée aux onglets que le destinataire
+/// a le droit de voir ; Access sert à l'addon pour cacher aussi ceux qu'un autre
+/// personnage du même poste, de rang plus bas, ne voit pas.
+/// </summary>
+public sealed record ExportGuildBankDto(long? Money, long MoneyAt, int TabCount, long At, List<ExportGuildBankTabDto> Tabs,
+	List<GuildBankAccessDto>? Access = null);
+
+public sealed record ExportGuildBankTabDto(int Index, string Name, string? Icon, string By, long At, List<UploadGuildBankItem> Items);

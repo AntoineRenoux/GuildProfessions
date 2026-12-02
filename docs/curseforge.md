@@ -25,12 +25,12 @@ site personnel en bas de page, avatar 400×400, journal de modifications à chaq
 
 ## What it adds in game
 
-**A Guildkeep tab in the guild window**, also opened with `/gkeep` (`/gkeep events`, `/gkeep presence`, `/gkeep quests`, `/gkeep guild` and `/gkeep profiles` go straight there). Nine tabs, each one a module you can turn off in the game options:
+**A Guildkeep tab in the guild window**, also opened with `/gkeep` (`/gkeep events`, `/gkeep presence`, `/gkeep quests`, `/gkeep bank`, `/gkeep guild` and `/gkeep profiles` go straight there). Ten tabs, each one a module you can turn off in the game options:
 
 Every tab comes with a short, skippable step-by-step tutorial the first time you open it (replay it with the « ? » button or `/gkeep tuto`). Something wrong? **Report a bug** at the bottom of the window (or `/gkeep bug`): the report reaches the Guildkeep team with the addon and companion logs. The full guide, with step-by-step tutorials for players and officers, is on the website: https://guildkeep.warpvault.com/docs/
 
 **Dashboard**
-- The window opens on a dashboard: upcoming events and your answer, unread announcements and goals, your craft orders, your attendance rate, your onboarding and group quests, one card per module with a button to jump to its tab.
+- The window opens on a dashboard: upcoming events and your answer, unread announcements and goals, your craft orders, your attendance rate, your onboarding, group quests and the guild bank, one card per module with a button to jump to its tab.
 - Five color themes (guild gold, silver, emerald, arcane, ember) in the options, on the dashboard or with `/gkeep theme`.
 
 **Events**
@@ -65,6 +65,12 @@ Every tab comes with a short, skippable step-by-step tutorial the first time you
 - "Only my quests" filter; quests you have already turned in are hidden.
 - Whisper or invite the others in one click, and share the quest with your group through the game's quest sharing.
 
+**Guild bank**
+- Open the guild bank at a banker as usual: the addon records the exact content of every tab you can see, one after the other, plus the guild's gold, and follows deposits and withdrawals while the bank is open.
+- After your next `/reload`, the whole guild sees it in the Bank tab, without visiting a banker: each tab as a 98-slot grid with tooltips, the whole bank item by item, and a search with quantities per tab.
+- Each tab keeps its latest record: a member who can't see an officer tab doesn't erase what an officer recorded. Who recorded each tab, and when, is always shown.
+- Restricted tabs stay restricted: everyone only sees the tabs their guild rank can see in game, in the addon and on Discord.
+
 **Professions**
 - Every member's professions with their level and rank, coloured by progress.
 - Search any recipe by name ("flask", "robe"): only the crafters who know it stay in the list.
@@ -92,7 +98,7 @@ An addon cannot reach the internet, so guild data travels in one of two ways:
 - **Copy and paste, no extra software.** Export your data from the addon window and send it with the Guildkeep Discord bot (`/gkeep import`); get the guild's data back with `/gkeep export` and paste it into the addon (Import button).
 - **Automatic sync.** Your guild admin sets Guildkeep up on Discord with `/gkeep-setup` and shares the guild's install guide. A small companion app then syncs everything in the background while you play, the way well-known companion apps for other addons do. It never launches or changes the game, and only reads and writes the Guildkeep addon's own files.
 
-On Discord, commands live under `/gkeep`, `/gkeep-raid` and `/gkeep-guild` (in English or French, following each user's Discord language): your dashboard, events (list, details and roster, sign up, and for organizers and officers create, edit, cancel and place players), loot reserves, support duties and the pre-raid checklist, attendance rates and loot history, shared quests, announcements, the handbook and guild goals, player profiles, arrivals and the onboarding checklist, who can craft a recipe, a character's recipes, the whole directory, the recipe catalog, craft orders and open requests with offers and delivery steps, with direct-message notifications.
+On Discord, commands live under `/gkeep`, `/gkeep-raid` and `/gkeep-guild` (in English or French, following each user's Discord language): your dashboard, events (list, details and roster, sign up, and for organizers and officers create, edit, cancel and place players), loot reserves, support duties and the pre-raid checklist, attendance rates and loot history, shared quests, the guild bank (gold, tabs, item search), announcements, the handbook and guild goals, player profiles, arrivals and the onboarding checklist, who can craft a recipe, a character's recipes, the whole directory, the recipe catalog, craft orders and open requests with offers and delivery steps, with direct-message notifications.
 
 ## Good to know
 

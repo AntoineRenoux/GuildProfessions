@@ -18,6 +18,8 @@ local function ScanIdentity()
 	char.guild = GP.GetPlayerGuildName()
 	-- Rang d'officier : le serveur l'exige pour gérer les événements des autres.
 	char.officer = GP.IsOfficer() or nil
+	-- Rang dans la guilde : décide des onglets de la banque que ce joueur peut voir.
+	char.rank = GP.GetPlayerGuildRank()
 end
 
 -- Personnage non éligible (hors guilde) : aucun relevé, et on efface ce qui

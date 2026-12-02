@@ -3,8 +3,8 @@ using GuildProfessions.Server.Shared.Modules;
 
 namespace GuildProfessions.Server.Modules.Annuaire.Contracts;
 
-/// <summary>Personnage lié à un membre Discord, tel que l'annuaire le connaît.</summary>
-public sealed record LinkedCharacter(int Id, string Name, string? ClassFile, bool IsOfficer);
+/// <summary>Personnage lié à un membre Discord, tel que l'annuaire le connaît ; Rank : rang dans la guilde (0 = maître), null s'il est inconnu.</summary>
+public sealed record LinkedCharacter(int Id, string Name, string? ClassFile, bool IsOfficer, int? Rank = null);
 
 /// <summary>
 /// Qui agit sur Discord : ses personnages liés, son principal, et s'il est
@@ -119,6 +119,12 @@ public interface IAnnuaire
 	Task<IReadOnlyDictionary<int, IReadOnlyList<string>>> CraftersOfRecipesAsync(IReadOnlyCollection<int> spellIds, CancellationToken ct = default);
 
 	Task<DirectorySize> SizeAsync(CancellationToken ct = default);
+
+	/// <summary>Rangs dans la guilde des personnages d'un membre (ceux qui sont connus).</summary>
+	Task<IReadOnlyList<int>> MemberRanksAsync(int memberId, CancellationToken ct = default);
+
+	/// <summary>Rang le plus bas connu dans la guilde (le plus grand numéro) ; null si aucun rang n'est relevé.</summary>
+	Task<int?> LowestRankAsync(CancellationToken ct = default);
 
 	// ---- Suggestions Discord partagées par tous les modules (personnages, métiers) ----
 

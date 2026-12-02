@@ -70,6 +70,27 @@ public sealed class SyncService : IDisposable
 		}
 	}
 
+	/// <summary>Rangs en jeu des personnages de ce poste, par guilde, lus dans toutes les SavedVariables.</summary>
+	private async Task<Dictionary<string, List<int>>> LocalGuildRanksAsync(CancellationToken ct)
+	{
+		var result = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+		foreach (var file in SavedVariablesFiles())
+		{
+			try
+			{
+				foreach (var (guild, ranks) in SavedVariablesReader.GuildRanks(await ReadWithRetryAsync(file, ct)))
+				{
+					result[guild] = [.. result.GetValueOrDefault(guild) ?? [], .. ranks];
+				}
+			}
+			catch (Exception exception) when (exception is not OperationCanceledException)
+			{
+				Log($"Rangs en jeu illisibles dans {file} : {exception.Message}");
+			}
+		}
+		return result;
+	}
+
 	private Uri ApiUri(GuildEntry guild, string relative) =>
 		new(new Uri((guild.ApiBaseUrl.Length > 0 ? guild.ApiBaseUrl : _config.ApiBaseUrl).TrimEnd('/') + "/"), relative);
 
@@ -84,12 +105,23 @@ public sealed class SyncService : IDisposable
 			return;
 		}
 		var exports = new List<ExportDto>();
+		var localRanks = await LocalGuildRanksAsync(ct);
 		foreach (var guild in guilds)
 		{
 			try
 			{
 				using var request = new HttpRequestMessage(HttpMethod.Get, ApiUri(guild, "api/v1/export"));
 				request.Headers.Add("X-Guild-Token", guild.Token);
+				// Onglets de banque réservés : le serveur ne sert que ceux que nos personnages peuvent voir.
+				if (guild.UploadToken.Length > 0)
+				{
+					request.Headers.Add("X-Upload-Token", guild.UploadToken);
+				}
+				var ranks = localRanks.Where(r => GuildStore.SameGuild(r.Key, guild.Name)).SelectMany(r => r.Value).Distinct().Order().ToList();
+				if (ranks.Count > 0)
+				{
+					request.Headers.Add("X-Guildkeep-Ranks", string.Join(",", ranks));
+				}
 				using var response = await _http.SendAsync(request, ct);
 				if (response.StatusCode == System.Net.HttpStatusCode.Unauthorized)
 				{
@@ -111,7 +143,7 @@ public sealed class SyncService : IDisposable
 				{
 					_guilds.SetName(guild.Token, name);
 				}
-				exports.Add(export);
+				exports.Add(export with { ViewerRanks = ranks });
 			}
 			catch (Exception exception) when (exception is not OperationCanceledException)
 			{

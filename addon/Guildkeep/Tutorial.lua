@@ -417,7 +417,7 @@ T.Register("welcome", {
 	steps = {
 		{
 			title = "Ta guilde, en un seul endroit",
-			text = "Guildkeep réunit les outils de ta guilde : métiers, commandes de craft, événements, présence, quêtes et communication. Ce petit tour te montre chaque bouton ; tu peux le passer à tout moment.",
+			text = "Guildkeep réunit les outils de ta guilde : métiers, commandes de craft, événements, présence, quêtes, banque de guilde et communication. Ce petit tour te montre chaque bouton ; tu peux le passer à tout moment.",
 		},
 		{
 			target = function() local f = GP.UI.GetMainFrame(); return f and f.guildLine end,

@@ -19,6 +19,7 @@
 <symbol id="i-raid" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M24 4l17 6v12c0 11-7 18-17 22C14 40 7 33 7 22V10z"/><path fill="#1a1208" d="M24 11l11 4v8c0 7-4 12-11 15z"/></symbol>
 <symbol id="i-presence" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M10 6h22l7 7v29H10z"/><path fill="none" stroke="#1a1208" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.4" d="M16 26l5 5 10-11"/></symbol>
 <symbol id="i-quetes" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M20 5h8l-1.5 26h-5zM24 35a4 4 0 1 1 0 8 4 4 0 0 1 0-8z"/></symbol>
+<symbol id="i-banque" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 18c0-6 4-10 10-10h16c6 0 10 4 10 10v4H6zM6 24h36v16H6z"/><path fill="#1a1208" d="M20 22h8v8h-8z"/><path fill="url(#gk-gold)" d="M22.5 24h3v4h-3z"/></symbol>
 <symbol id="i-communication" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 19h8l20-11v32L14 29H6z"/><path fill="none" stroke="url(#gk-gold)" stroke-linecap="round" stroke-width="3.2" d="M39 17c3 4 3 10 0 14M12 30l3 11h6l-3-11"/></symbol>
 <symbol id="i-profils" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M5 10h38v28H5z"/><circle fill="#1a1208" cx="16" cy="21" r="5"/><path fill="#1a1208" d="M8 33c1-5 4-7 8-7s7 2 8 7zM27 17h12v3H27zM27 24h12v3H27zM27 31h8v3h-8z"/></symbol>
 <symbol id="i-tableau" viewBox="0 0 48 48"><path fill="url(#gk-gold)" d="M6 8h16v14H6zM26 8h16v22H26zM6 26h16v14H6zM26 34h16v6H26z"/></symbol>
@@ -75,6 +76,8 @@
 <li><a href="/docs/presence.html"><span lang="fr">Présence et butin</span><span lang="en">Attendance and loot</span></a>
 </li>
 <li><a href="/docs/quetes.html"><span lang="fr">Quêtes</span><span lang="en">Quests</span></a>
+</li>
+<li><a href="/docs/banque.html"><span lang="fr">Banque de guilde</span><span lang="en">Guild bank</span></a>
 </li>
 <li><a href="/docs/communication.html"><span lang="fr">Communication</span><span lang="en">Communication</span></a>
 </li>
@@ -133,6 +136,7 @@
 	<a class="doc-card" href="/docs/soiree-raid.html"><svg aria-hidden="true"><use href="#i-raid"/></svg><b><span lang="fr">Soirée de raid</span><span lang="en">Raid night</span></b><span><span lang="fr">Réservations de butin, rôles de soutien, checklist.</span><span lang="en">Loot reserves, support duties, checklist.</span></span></a>
 	<a class="doc-card" href="/docs/presence.html"><svg aria-hidden="true"><use href="#i-presence"/></svg><b><span lang="fr">Présence et butin</span><span lang="en">Attendance and loot</span></b><span><span lang="fr">Présence réelle en raid, butin épique, taux.</span><span lang="en">Real raid attendance, epic loot, rates.</span></span></a>
 	<a class="doc-card" href="/docs/quetes.html"><svg aria-hidden="true"><use href="#i-quetes"/></svg><b><span lang="fr">Quêtes</span><span lang="en">Quests</span></b><span><span lang="fr">Qui a la même quête élite, de donjon ou de raid.</span><span lang="en">Who has the same elite, dungeon or raid quest.</span></span></a>
+	<a class="doc-card" href="/docs/banque.html"><svg aria-hidden="true"><use href="#i-banque"/></svg><b><span lang="fr">Banque de guilde</span><span lang="en">Guild bank</span></b><span><span lang="fr">Le contenu exact de la banque, onglet par onglet, et l'or.</span><span lang="en">The bank's exact content, tab by tab, and the gold.</span></span></a>
 	<a class="doc-card" href="/docs/communication.html"><svg aria-hidden="true"><use href="#i-communication"/></svg><b><span lang="fr">Communication</span><span lang="en">Communication</span></b><span><span lang="fr">Annonces, charte de la guilde, objectifs communs.</span><span lang="en">Announcements, guild handbook, shared goals.</span></span></a>
 	<a class="doc-card" href="/docs/profils.html"><svg aria-hidden="true"><use href="#i-profils"/></svg><b><span lang="fr">Profils et accueil</span><span lang="en">Profiles and onboarding</span></b><span><span lang="fr">Principal, rerolls, rôles, talents, arrivées, accueil des nouveaux.</span><span lang="en">Main, alts, roles, talents, arrivals, newcomer onboarding.</span></span></a>
 </div>
@@ -153,7 +157,7 @@
 <h2 id="comment-ca-marche"><a class="anchor" href="#comment-ca-marche" aria-hidden="true" tabindex="-1">#</a><span lang="fr">Comment les données circulent</span><span lang="en">How data travels</span></h2>
 <p><span lang="fr">Un addon WoW n'a pas accès à Internet. Guildkeep a donc trois morceaux :</span><span lang="en">A WoW addon can't reach the internet. So Guildkeep has three parts:</span></p>
 <ul>
-	<li><span lang="fr"><strong>l'addon</strong>, en jeu : il relève tes métiers, ton équipement, tes quêtes et la présence en raid, et affiche ce que la guilde partage ;</span><span lang="en"><strong>the addon</strong>, in game: it reads your professions, gear, quests and raid attendance, and shows what the guild shares;</span></li>
+	<li><span lang="fr"><strong>l'addon</strong>, en jeu : il relève tes métiers, ton équipement, tes quêtes, la présence en raid et la banque de guilde, et affiche ce que la guilde partage ;</span><span lang="en"><strong>the addon</strong>, in game: it reads your professions, gear, quests, raid attendance and the guild bank, and shows what the guild shares;</span></li>
 	<li><span lang="fr"><strong>le bot Discord</strong> : les mêmes données, consultables et modifiables par <code class="d"><span lang="fr">/gkeep</span><span lang="en">/gkeep</span></code> ;</span><span lang="en"><strong>the Discord bot</strong>: the same data, readable and editable with <code class="d"><span lang="fr">/gkeep</span><span lang="en">/gkeep</span></code>;</span></li>
 	<li><span lang="fr"><strong>l'app compagnon</strong>, sur ton PC : elle fait le pont entre les deux, à chaque déconnexion ou <code>/reload</code>.</span><span lang="en"><strong>the companion app</strong>, on your PC: it bridges the two at every logout or <code>/reload</code>.</span></li>
 </ul>

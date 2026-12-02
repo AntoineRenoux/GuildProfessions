@@ -4,11 +4,11 @@ using Discord.Interactions;
 namespace GuildProfessions.Server.Discord;
 
 /// <summary>
-/// Commandes de la vie de la guilde (annonces, charte, objectifs), à part de
+/// Commandes de la vie de la guilde (annonces, charte, objectifs, banque), à part de
 /// /gkeep pour rester sous la limite de taille d'une commande Discord. Les
-/// groupes restent dans le dossier Presentation du module Communication.
+/// groupes restent dans le dossier Presentation de leur module (Communication, Banque).
 /// </summary>
-[Group("gkeep-guild", "Guildkeep: guild announcements, handbook and shared goals")]
+[Group("gkeep-guild", "Guildkeep: guild announcements, handbook, shared goals and guild bank")]
 [CommandContextType(InteractionContextType.Guild)]
 public sealed partial class GkeepGuildModule : GuildkeepGroup
 {
