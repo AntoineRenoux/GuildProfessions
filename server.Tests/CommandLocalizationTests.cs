@@ -32,11 +32,12 @@ public sealed class CommandLocalizationTests
 	{
 		var client = new DiscordSocketClient();
 		var service = new InteractionService(client, new InteractionServiceConfig { LocalizationManager = French });
-		// Discord.Net instancie chaque module à la construction : mêmes services que Program.cs.
+		// Discord.Net instancie chaque module à la construction : mêmes services que le bot (Hosting/BotHost).
 		var services = new ServiceCollection()
 			.AddLogging()
 			.AddSingleton<IConfiguration>(new ConfigurationBuilder().Build())
 			.AddSingleton(client)
+			.AddSingleton<global::Discord.IDiscordClient>(client)
 			.AddDbContext<AppDbContext>(options => options.UseSqlite("Data Source=:memory:"))
 			.AddGuildkeep()
 			.AddSingleton<ICraftOrderNotifier, NullCraftOrderNotifier>()

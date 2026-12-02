@@ -3,14 +3,11 @@ flowchart LR
         U["Membres de la guilde<br/>/metier · /craft · /link · /token<br/>/export-addon · /import"]
     end
 
-    subgraph VPS["VPS Hostinger — conteneur Docker /opt/guildprofessions"]
+    subgraph VPS["VPS Hostinger — /docker/guildprofessions (une image, deux conteneurs)"]
         direction TB
-        PROC["GuildProfessions.Server (.NET 10)<br/>UN SEUL process"]
-        BOT["Bot Discord.Net<br/>(connexion sortante, aucun port)"]
-        API["API HTTP :8080<br/>GET /export · POST /upload<br/>(interne — pare-feu fermé pour l'instant)"]
-        DB[("SQLite /data<br/>membres · personnages · métiers<br/>recettes · commandes · version")]
-        PROC --- BOT
-        PROC --- API
+        API["Conteneur server<br/>site + API HTTP :8080 (derrière Caddy)<br/>GET /export · POST /upload · migre la base"]
+        BOT["Conteneur bot (argument « bot »)<br/>Bot Discord.Net : gateway, commandes<br/>(connexion sortante, aucun port)"]
+        DB[("SQLite /data (WAL, partagée)<br/>membres · personnages · métiers<br/>recettes · commandes · version")]
         BOT <--> DB
         API <--> DB
     end
@@ -32,6 +29,7 @@ flowchart LR
 
     U <--> BOT
     BOT -. "DM : commande créée,<br/>statut changé" .-> U
+    API -. "REST Discord : DM et annonces<br/>déclenchés par un envoi ou un ticket" .-> U
 
     COMP -- "GET /export" --> API
     COMP -- "POST /upload" --> API

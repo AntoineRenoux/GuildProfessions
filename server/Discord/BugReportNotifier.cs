@@ -1,6 +1,5 @@
 using System.Text;
 using Discord;
-using Discord.WebSocket;
 using GuildProfessions.Server.Data;
 using GuildProfessions.Server.Services;
 using GuildProfessions.Server.Shared;
@@ -12,7 +11,7 @@ namespace GuildProfessions.Server.Discord;
 /// de l'application Discord (ou à Support:DiscordUserId s'il est réglé), les
 /// journaux en pièce jointe : aucun salon ni réglage à prévoir sur le VPS.
 /// </summary>
-public sealed class BugReportNotifier(DiscordSocketClient client, IConfiguration config, ILogger<BugReportNotifier> logger)
+public sealed class BugReportNotifier(IDiscordClient client, IConfiguration config, ILogger<BugReportNotifier> logger)
 	: IBugReportNotifier
 {
 	private static readonly Color Red = new(0xD9, 0x4F, 0x4F);
@@ -20,7 +19,7 @@ public sealed class BugReportNotifier(DiscordSocketClient client, IConfiguration
 
 	public async Task<bool> NotifyAsync(BugReport report, CancellationToken ct)
 	{
-		if (client.ConnectionState != ConnectionState.Connected)
+		if (!DiscordReady.Is(client))
 		{
 			return false;
 		}
@@ -30,7 +29,7 @@ public sealed class BugReportNotifier(DiscordSocketClient client, IConfiguration
 			logger.LogWarning("Ticket #{Id} : aucun destinataire (propriétaire de l'application introuvable).", report.Id);
 			return false;
 		}
-		var user = await client.Rest.GetUserAsync(recipientId.Value);
+		var user = await client.GetUserAsync(recipientId.Value, CacheMode.AllowDownload);
 		if (user is null)
 		{
 			return false;

@@ -10,9 +10,10 @@ using Microsoft.EntityFrameworkCore;
 namespace GuildProfessions.Server.Discord;
 
 /// <summary>
-/// Héberge le bot dans le même process que l'API. Sans token configuré, ou si
-/// Discord refuse la connexion (token révoqué, panne), le bot ne démarre pas
-/// mais l'API reste utilisable : aucune erreur du bot ne remonte à l'hôte.
+/// Héberge le bot dans son propre processus (Hosting/BotHost, conteneur « bot »),
+/// séparé de l'API : un crash ou une charge du bot ne touche ni le site ni l'API.
+/// Sans token configuré, ou si Discord refuse la connexion (token révoqué,
+/// panne), le bot ne démarre pas, sans erreur remontée à l'hôte.
 /// Un seul bot pour toutes les guildes : chaque interaction est rattachée à la
 /// guilde du serveur Discord d'où elle vient.
 /// Isolation : au chargement comme à la publication, l'unité est la commande
@@ -40,7 +41,7 @@ public sealed class DiscordBotService(
 		var token = config["Discord:Token"];
 		if (string.IsNullOrEmpty(token))
 		{
-			logger.LogWarning("Discord:Token absent — le bot Discord ne démarre pas (API seule).");
+			logger.LogWarning("Discord:Token absent — le bot Discord ne se connecte pas.");
 			return;
 		}
 
@@ -61,7 +62,7 @@ public sealed class DiscordBotService(
 		}
 		catch (Exception exception)
 		{
-			logger.LogError(exception, "Démarrage du bot Discord impossible : l'API HTTP continue de tourner sans le bot.");
+			logger.LogError(exception, "Démarrage du bot Discord impossible.");
 		}
 	}
 

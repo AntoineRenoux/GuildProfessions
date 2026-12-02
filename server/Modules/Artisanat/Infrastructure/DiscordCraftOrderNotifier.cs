@@ -1,5 +1,4 @@
 using Discord;
-using Discord.WebSocket;
 using GuildProfessions.Server.Data;
 using GuildProfessions.Server.Modules.Artisanat.Application;
 using GuildProfessions.Server.Shared;
@@ -11,7 +10,7 @@ namespace GuildProfessions.Server.Modules.Artisanat.Infrastructure;
 /// de statut), plus l'annonce dans le salon choisi par la guilde. Dans la
 /// langue de la guilde : celle du destinataire n'est pas connue hors interaction.
 /// </summary>
-public sealed class DiscordCraftOrderNotifier(DiscordSocketClient client, ILogger<DiscordCraftOrderNotifier> logger) : ICraftOrderNotifier
+public sealed class DiscordCraftOrderNotifier(IDiscordClient client, ILogger<DiscordCraftOrderNotifier> logger) : ICraftOrderNotifier
 {
 	public async Task NotifyNewOrderAsync(CraftOrder order, string? crafterDiscordId, string? announceChannelId = null,
 		BotLanguage language = BotLanguage.French)
@@ -91,7 +90,7 @@ public sealed class DiscordCraftOrderNotifier(DiscordSocketClient client, ILogge
 
 	private async Task SendAsync(string? discordId, string message)
 	{
-		if (discordId is null || client.ConnectionState != ConnectionState.Connected ||
+		if (discordId is null || !DiscordReady.Is(client) ||
 			!ulong.TryParse(discordId, out var userId))
 		{
 			return;
@@ -114,7 +113,7 @@ public sealed class DiscordCraftOrderNotifier(DiscordSocketClient client, ILogge
 	// Annonce dans le salon choisi par l'admin ; un salon supprimé ou fermé au bot ne casse rien.
 	private async Task AnnounceAsync(string? channelId, string message)
 	{
-		if (!ulong.TryParse(channelId, out var id) || client.ConnectionState != ConnectionState.Connected)
+		if (!ulong.TryParse(channelId, out var id) || !DiscordReady.Is(client))
 		{
 			return;
 		}

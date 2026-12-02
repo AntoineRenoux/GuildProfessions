@@ -34,7 +34,7 @@ public static class Endpoints
 
 		// Infos publiques du site : lien d'invitation du bot (identifiant d'application
 		// en config, sinon celui du bot connecté).
-		app.MapGet("/api/v1/site", (IConfiguration config, global::Discord.WebSocket.DiscordSocketClient client) =>
+		app.MapGet("/api/v1/site", (IConfiguration config, global::Discord.IDiscordClient client) =>
 		{
 			var applicationId = config["Discord:ApplicationId"] is { Length: > 0 } id ? id : client.CurrentUser?.Id.ToString();
 			return Results.Ok(new

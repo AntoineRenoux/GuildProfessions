@@ -1,11 +1,16 @@
-using Discord.Interactions;
-using Discord.WebSocket;
 using GuildProfessions.Server;
 using GuildProfessions.Server.Api;
 using GuildProfessions.Server.Data;
-using GuildProfessions.Server.Discord;
-using GuildProfessions.Server.Services;
+using GuildProfessions.Server.Hosting;
 using Microsoft.EntityFrameworkCore;
+
+// Deux processus, une même image : « bot » lance le bot Discord seul (Hosting/BotHost),
+// sans argument on sert le site et l'API. L'un peut tomber sans emporter l'autre.
+if (args.FirstOrDefault() == BotHost.Argument)
+{
+	await BotHost.RunAsync(args[1..]);
+	return;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -18,17 +23,8 @@ builder.Services.AddDbContext<AppDbContext>(options =>
 
 // Noyau partagé, guildes, orchestrateurs et un enregistrement par module (Modules/{Module}/{Module}Module.cs).
 builder.Services.AddGuildkeep();
-builder.Services.AddSingleton<NicknameSync>();
-builder.Services.AddSingleton<IBugReportNotifier, BugReportNotifier>();
-
-builder.Services.AddSingleton(new DiscordSocketClient(new DiscordSocketConfig
-{
-	GatewayIntents = Discord.GatewayIntents.Guilds,
-	LogLevel = Discord.LogSeverity.Debug,
-}));
-builder.Services.AddSingleton(provider =>
-	new InteractionService(provider.GetRequiredService<DiscordSocketClient>(), BotInteractionConfig.Create()));
-builder.Services.AddHostedService<DiscordBotService>();
+// Discord côté API : client REST seul (messages privés, annonces), sans gateway ni commandes.
+builder.Services.AddGuildkeepApiDiscord();
 
 var app = builder.Build();
 
@@ -58,7 +54,7 @@ app.UseStaticFiles();
 
 app.MapApiEndpoints();
 
-app.Run();
+await app.RunAsync();
 
 // Rend Program visible aux tests d'intégration (WebApplicationFactory).
 public partial class Program;
