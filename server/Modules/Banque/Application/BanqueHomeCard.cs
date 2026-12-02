@@ -12,7 +12,7 @@ public sealed class BanqueHomeCard(GuildBankService bank, BotLocalizer l) : IHom
 
 	public async Task<HomeCard?> BuildAsync(HomeViewer viewer, CancellationToken ct)
 	{
-		if (await bank.GetAsync(ct) is not { } known)
+		if (await bank.GetForAsync(new ExportViewer(DiscordId: viewer.DiscordId, SeesEverything: viewer.IsServerAdmin), ct) is not { } known)
 		{
 			return null;
 		}

@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace GuildProfessions.Server.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261202220842_GuildBank")]
+    [Migration("20261202222237_GuildBank")]
     partial class GuildBank
     {
         /// <inheritdoc />
@@ -272,6 +272,9 @@ namespace GuildProfessions.Server.Migrations
                         .HasColumnType("INTEGER");
 
                     b.Property<int>("GuildId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("GuildRank")
                         .HasColumnType("INTEGER");
 
                     b.Property<bool>("IsOfficer")
@@ -730,6 +733,10 @@ namespace GuildProfessions.Server.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccessJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<long>("At")
                         .HasColumnType("INTEGER");

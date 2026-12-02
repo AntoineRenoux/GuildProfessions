@@ -79,7 +79,7 @@ public static class Endpoints
 		// Un module en échec n'empêche pas les autres d'arriver en jeu : 200 avec ses
 		// sections à null, et l'en-tête X-Guildkeep-Failed-Modules pour le signaler.
 		app.MapGet("/api/v1/export", async (HttpRequest request, GuildDirectory guilds, GuildContext guildContext,
-			ExportBuilder exportBuilder, CancellationToken ct) =>
+			ExportBuilder exportBuilder, IServiceProvider services, CancellationToken ct) =>
 		{
 			var guild = await guilds.FindByApiTokenAsync(request.Headers["X-Guild-Token"].ToString(), ct);
 			if (guild is null)
@@ -87,7 +87,17 @@ public static class Endpoints
 				return Results.Unauthorized();
 			}
 			guildContext.Use(guild);
-			return ExportResult(await exportBuilder.BuildAsync(ct), request.HttpContext.Response);
+			// Destinataire (droits de vue de la banque) : le membre de son token personnel s'il le joint,
+			// sinon les rangs en jeu que le compagnon déclare pour ses personnages.
+			int? memberId = null;
+			var uploadToken = request.Headers["X-Upload-Token"].ToString();
+			if (uploadToken.Length > 0 && await services.GetRequiredService<IAnnuaire>().UploadTokenOwnerAsync(uploadToken, ct) is { } owner &&
+				owner.GuildId == guild.Id)
+			{
+				memberId = owner.MemberId;
+			}
+			var viewer = new ExportViewer(memberId, DeclaredRanks: DeclaredRanks(request));
+			return ExportResult(await exportBuilder.BuildAsync(viewer, ct), request.HttpContext.Response);
 		});
 
 		app.MapPost("/api/v1/upload", async (HttpRequest request, UploadPayload payload, GuildDirectory guilds,
@@ -152,6 +162,20 @@ public static class Endpoints
 			return guild is null ? (null, null) : (guild, owner!.MemberId);
 		}
 		return (await guilds.FindByApiTokenAsync(request.Headers["X-Guild-Token"].ToString(), ct), null);
+	}
+
+	/// <summary>En-tête du compagnon : rangs dans la guilde (0 = maître) de ses personnages, séparés par des virgules.</summary>
+	public const string RanksHeader = "X-Guildkeep-Ranks";
+
+	private static IReadOnlyList<int>? DeclaredRanks(HttpRequest request)
+	{
+		var ranks = request.Headers[RanksHeader].ToString()
+			.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+			.Select(r => int.TryParse(r, out var rank) ? rank : -1)
+			.Where(r => r >= 0)
+			.Take(20)
+			.ToList();
+		return ranks.Count > 0 ? ranks : null;
 	}
 
 	/// <summary>En-tête qui liste les modules absents d'un export partiel (noms encodés en URL, séparés par des virgules).</summary>

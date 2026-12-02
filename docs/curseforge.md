@@ -69,6 +69,7 @@ Every tab comes with a short, skippable step-by-step tutorial the first time you
 - Open the guild bank at a banker as usual: the addon records the exact content of every tab you can see, one after the other, plus the guild's gold, and follows deposits and withdrawals while the bank is open.
 - After your next `/reload`, the whole guild sees it in the Bank tab, without visiting a banker: each tab as a 98-slot grid with tooltips, the whole bank item by item, and a search with quantities per tab.
 - Each tab keeps its latest record: a member who can't see an officer tab doesn't erase what an officer recorded. Who recorded each tab, and when, is always shown.
+- Restricted tabs stay restricted: everyone only sees the tabs their guild rank can see in game, in the addon and on Discord.
 
 **Professions**
 - Every member's professions with their level and rank, coloured by progress.

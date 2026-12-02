@@ -148,7 +148,7 @@ public sealed partial class GkeepModule(RosterService roster, NicknameSync nickn
 	{
 		await DeferAsync(ephemeral: true);
 		// Résolu à la demande : les autres commandes racines ne construisent pas tous les modules.
-		var build = await services.GetRequiredService<ExportBuilder>().BuildAsync();
+		var build = await services.GetRequiredService<ExportBuilder>().BuildAsync(new ExportViewer(DiscordId: DiscordId, SeesEverything: IsServerAdmin));
 		var export = build.Export;
 		var encoded = StringCodec.Encode(export);
 		// Un module en panne ne prive pas les autres : la chaîne contient les sections disponibles,

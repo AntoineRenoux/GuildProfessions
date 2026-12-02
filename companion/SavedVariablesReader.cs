@@ -124,13 +124,38 @@ public static class SavedVariablesReader
 				characterTable.GetString("guild"),
 				equipment,
 				characterTable.GetBool("officer"),
-				ReadQuests(characterTable.GetTable("quests"))));
+				ReadQuests(characterTable.GetTable("quests")),
+				characterTable.GetInt("rank")));
 		}
 
 		return characters.Count == 0 && orders is null && orderActions is null && !hasEventData
 			? null
 			: new UploadPayload(characters, orders, orderActions, null, events, signups, placements, reserves, hardReserves, duties,
 				raids, loot, attendanceCorrections, lootCorrections, offers, communication, profiles, guildBanks);
+	}
+
+	/// <summary>
+	/// Rangs en jeu (0 = maître de guilde) des personnages de ce fichier, par guilde
+	/// (nom relevé en jeu) : le compagnon les déclare au serveur pour recevoir les
+	/// onglets de banque que ces personnages peuvent voir.
+	/// </summary>
+	public static Dictionary<string, List<int>> GuildRanks(string luaContent)
+	{
+		var result = new Dictionary<string, List<int>>(StringComparer.OrdinalIgnoreCase);
+		var characters = LuaParser.ParseSavedVariable(luaContent, "GuildkeepDB").GetTable("characters");
+		foreach (var value in (IEnumerable<LuaValue>?)characters?.Map.Values ?? [])
+		{
+			if (value.AsTable() is { } c && c.GetString("guild") is { Length: > 0 } guild && c.GetInt("rank") is { } rank and >= 0)
+			{
+				if (!result.TryGetValue(guild.Trim(), out var ranks))
+				{
+					ranks = [];
+					result[guild.Trim()] = ranks;
+				}
+				ranks.Add(rank);
+			}
+		}
+		return result;
 	}
 
 	// Clé d'un événement : numérique = id serveur, sinon id client (créé en jeu, pas encore synchronisé).

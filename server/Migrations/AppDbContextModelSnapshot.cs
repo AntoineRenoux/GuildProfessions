@@ -271,6 +271,9 @@ namespace GuildProfessions.Server.Migrations
                     b.Property<int>("GuildId")
                         .HasColumnType("INTEGER");
 
+                    b.Property<int?>("GuildRank")
+                        .HasColumnType("INTEGER");
+
                     b.Property<bool>("IsOfficer")
                         .HasColumnType("INTEGER");
 
@@ -727,6 +730,10 @@ namespace GuildProfessions.Server.Migrations
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("AccessJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<long>("At")
                         .HasColumnType("INTEGER");

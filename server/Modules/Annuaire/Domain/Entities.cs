@@ -41,6 +41,13 @@ public sealed class Character : IGuildOwned
 	/// </summary>
 	public bool IsOfficer { get; set; }
 
+	/// <summary>
+	/// Rang dans la guilde relevé en jeu (0 = maître de guilde, plus grand = rang
+	/// plus bas) ; null : jamais relevé. Sert aux droits de vue de la banque de
+	/// guilde. Même règle de confiance que <see cref="IsOfficer"/>.
+	/// </summary>
+	public int? GuildRank { get; set; }
+
 	/// <summary>Équipement scanné, JSON { "slot (1-19)": "lien d'objet" } — opaque pour le serveur.</summary>
 	public string? EquipmentJson { get; set; }
 

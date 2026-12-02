@@ -9,6 +9,10 @@ local _, GP = ...
 -- l'export le redistribue à tous les addons de la guilde (Data.lua, section
 -- guildBank). Chaque onglet garde son heure de lecture : le plus récent gagne,
 -- et un onglet que ce joueur ne peut pas voir reste tel qu'un autre l'a relevé.
+-- Droits de vue : à chaque ouverture, l'addon note les onglets que le rang du
+-- joueur peut voir (store.access[rang]) ; le serveur ne sert à chacun que les
+-- onglets de son rang, et l'onglet Banque cache aussi ceux qu'un autre
+-- personnage du même poste, de rang plus bas, ne doit pas voir.
 
 GP.GuildBank = {}
 local B = GP.GuildBank
@@ -177,11 +181,19 @@ function B.Open(ctx)
 	store.at = GP.NextAt(store.at)
 	store.by = GP.GetPlayerFullName()
 	RecordMoney(store)
+	local viewable = {}
 	for tab = 1, count do
 		local _, _, isViewable = GetGuildBankTabInfo(tab)
 		if isViewable then
 			session.queue[#session.queue + 1] = tab
+			viewable[#viewable + 1] = tab
 		end
+	end
+	local rank = GP.GetPlayerGuildRank()
+	if rank then
+		store.access = type(store.access) == "table" and store.access or {}
+		local previous = store.access[rank]
+		store.access[rank] = { rank = rank, at = GP.NextAt(type(previous) == "table" and previous.at), tabs = viewable }
 	end
 	-- Onglets qui n'existent plus (moins d'onglets qu'avant).
 	for index in pairs(store.tabs) do
@@ -268,10 +280,55 @@ local function CleanItems(items)
 	return list
 end
 
--- Banque de la guilde affichée : { money, moneyAt, tabCount, at, tabs = { [index] = { index, name, icon, by, at, items } } }.
--- Données du serveur et relevé local réunis onglet par onglet, le plus récent gagnant.
+-- Un rang peut-il voir cet onglet ? Même règle que le serveur : le maître de guilde
+-- voit tout ; un rang observé voit ce qu'il a vu ; sinon ce qu'un rang plus bas
+-- (numéro plus grand) a pu voir ; faute d'observation, l'onglet reste caché.
+-- access : { [rang] = { rank, at, tabs = { numéros } } }.
+function B.CanView(rank, tab, access)
+	if rank == nil then
+		for r in pairs(access) do
+			rank = math.max(rank or r, r)
+		end
+	end
+	if rank == nil then
+		return false
+	end
+	if rank == 0 then
+		return true
+	end
+	local function Has(entry)
+		for _, t in ipairs(entry.tabs or {}) do
+			if tonumber(t) == tab then
+				return true
+			end
+		end
+		return false
+	end
+	if access[rank] then
+		return Has(access[rank])
+	end
+	for r, entry in pairs(access) do
+		if r > rank and Has(entry) then
+			return true
+		end
+	end
+	return false
+end
+
+-- Banque de la guilde affichée : { money, moneyAt, tabCount, at, hidden, tabs = { [index] = { index, name, icon, by, at, items } } }.
+-- Données du serveur et relevé local réunis onglet par onglet, le plus récent gagnant ;
+-- les onglets que le rang du personnage connecté ne voit pas sont retirés (hidden = leur nombre).
 function B.Get()
-	local view = { tabs = {}, moneyAt = 0, tabCount = 0, at = 0 }
+	local view = { tabs = {}, moneyAt = 0, tabCount = 0, at = 0, hidden = 0, access = {} }
+	local function takeAccess(entry)
+		local rank = type(entry) == "table" and tonumber(entry.rank)
+		if rank and rank >= 0 and type(entry.tabs) == "table" then
+			local known = view.access[rank]
+			if not known or (tonumber(entry.at) or 0) > known.at then
+				view.access[rank] = { rank = rank, at = tonumber(entry.at) or 0, tabs = entry.tabs }
+			end
+		end
+	end
 	local function take(tab)
 		local index = type(tab) == "table" and tonumber(tab.index)
 		if not index or index < 1 or index > B.MAX_TABS then
@@ -294,6 +351,9 @@ function B.Get()
 		for _, tab in pairs(type(source.tabs) == "table" and source.tabs or {}) do
 			take(tab)
 		end
+		for _, entry in pairs(type(source.access) == "table" and source.access or {}) do
+			takeAccess(entry)
+		end
 		local at = tonumber(source.at) or 0
 		if at > view.at then
 			view.at = at
@@ -311,6 +371,13 @@ function B.Get()
 			if index > view.tabCount then
 				view.tabs[index] = nil
 			end
+		end
+	end
+	local rank = GP.GetPlayerGuildRank()
+	for index in pairs(view.tabs) do
+		if not B.CanView(rank, index, view.access) then
+			view.tabs[index] = nil
+			view.hidden = view.hidden + 1
 		end
 	end
 	return view

@@ -21,5 +21,5 @@ public sealed class BanqueExportContributor(GuildBankService bank) : IExportCont
 	public int Order => 70;
 
 	public async Task ContributeAsync(ExportDraft draft, CancellationToken ct) =>
-		draft.GuildBank = await bank.GetAsync(ct);
+		draft.GuildBank = await bank.GetForAsync(draft.Viewer, ct);
 }

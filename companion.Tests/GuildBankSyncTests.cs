@@ -11,14 +11,18 @@ public sealed class GuildBankSyncTests
 	private const string Saved = """
 		GuildkeepDB = {
 			["characters"] = {
-				["Thorgal Marteau"] = { ["guild"] = "FORMER HOPE" },
-				["Thorgal Reroll"] = { ["guild"] = "FORMER HOPE" },
-				["Mira Vent"] = { ["guild"] = "Les Autres" },
+				["Thorgal Marteau"] = { ["guild"] = "FORMER HOPE", ["rank"] = 1 },
+				["Thorgal Reroll"] = { ["guild"] = "FORMER HOPE", ["rank"] = 4 },
+				["Mira Vent"] = { ["guild"] = "Les Autres", ["rank"] = 0 },
 			},
 			["guildBanks"] = {
 				["former hope"] = {
 					["guild"] = "FORMER HOPE", ["by"] = "Thorgal Marteau", ["at"] = 1000, ["tabCount"] = 4,
 					["money"] = 1234567, ["moneyAt"] = 1010,
+					["access"] = {
+						[1] = { ["rank"] = 1, ["at"] = 1000, ["tabs"] = { 1, 4 } },
+						[4] = { ["rank"] = 4, ["at"] = 900, ["tabs"] = { 2 } },
+					},
 					["tabs"] = {
 						{
 							["index"] = 1, ["name"] = "Consommables", ["icon"] = "133784", ["at"] = 1001, ["by"] = "Thorgal Marteau",
@@ -56,11 +60,33 @@ public sealed class GuildBankSyncTests
 		Assert.Equal([1, 8], consumables.Items!.Select(i => i.Slot));
 		Assert.Equal("item:13444::::::::60:::::", consumables.Items![0].Link);
 		Assert.Equal(5, main.Tabs![1].Items!.Single().Quality);
+		Assert.Equal([(1, 1000L, new[] { 1, 4 }), (4, 900L, new[] { 2 })],
+			main.Access!.Select(a => (a.Rank, a.At, a.Tabs.ToArray())));
 
 		// Onglet lu par un autre personnage du compte : son propre relevé, sans or ni nombre d'onglets.
 		var reroll = banks.Single(b => b.By == "Thorgal Reroll");
 		Assert.Equal((900L, null, null), (reroll.At, reroll.TabCount, reroll.Money));
 		Assert.Equal([2], reroll.Tabs!.Select(t => t.Index));
+	}
+
+	[Fact]
+	public void Ranks_Should_BeReadPerCharacter_AndPerGuild()
+	{
+		var payload = SavedVariablesReader.BuildPayload(Saved)!;
+		Assert.Equal(1, payload.Characters.Single(c => c.Name == "Thorgal Marteau").Rank);
+
+		var ranks = SavedVariablesReader.GuildRanks(Saved);
+		Assert.Equal([1, 4], ranks["former hope"].Order());
+		Assert.Equal([0], ranks["Les Autres"]);
+	}
+
+	[Fact]
+	public void DataLua_Should_BeRewritten_WhenTheDeclaredRanksChange()
+	{
+		var export = new ExportDto(7, DateTime.UtcNow, [], [], [], "FORMER HOPE") { ViewerRanks = [4] };
+		var promoted = export with { ViewerRanks = [1, 4] };
+		Assert.NotEqual(DataLuaWriter.Signature([export]), DataLuaWriter.Signature([promoted]));
+		Assert.Equal(DataLuaWriter.Signature([export]), DataLuaWriter.Signature([export with { }]));
 	}
 
 	[Fact]
@@ -91,7 +117,7 @@ public sealed class GuildBankSyncTests
 			new ExportGuildBankTabDto(1, "Consommables", "133784", "Thorgal Marteau", 1001,
 				[new UploadGuildBankItem(1, 13444, 20, "Potion de mana \"majeure\"", 1, "item:13444::::::::60:::::"), new UploadGuildBankItem(8, 13446, 5, null, null, null)]),
 			new ExportGuildBankTabDto(2, "Vide", null, "Nayra Solen", 900, []),
-		]);
+		], [new GuildBankAccessDto(4, 1000, [1, 2])]);
 		var export = new ExportDto(1, DateTime.UtcNow, [], [], [], "FORMER HOPE", GuildBank: bank);
 
 		var section = LuaParser.ParseSavedVariable(DataLuaWriter.Build([export]), "Guildkeep_ServerData").GetTable("guilds")!.Items[0].AsTable()!;
@@ -104,6 +130,9 @@ public sealed class GuildBankSyncTests
 		Assert.Equal((1, 13444, 20), (potion.GetInt("slot")!.Value, potion.GetInt("id")!.Value, potion.GetInt("count")!.Value));
 		Assert.Equal("item:13444::::::::60:::::", potion.GetString("link"));
 		Assert.Empty(tabs[1].GetTable("items")!.Items);
+		var access = written.GetTable("access")!.Items.Single().AsTable()!;
+		Assert.Equal((4, 1000L), (access.GetInt("rank")!.Value, access.GetLong("at")!.Value));
+		Assert.Equal([1, 2], access.GetTable("tabs")!.Items.Select(t => t.AsInt()!.Value));
 
 		var without = LuaParser.ParseSavedVariable(DataLuaWriter.Build([export with { GuildBank = null }]), "Guildkeep_ServerData")
 			.GetTable("guilds")!.Items[0].AsTable()!;

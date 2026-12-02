@@ -261,9 +261,10 @@ local function RefreshBank()
 		end
 	end
 	local missing = math.max(0, (bank.tabCount or 0) - #tabs)
+	local plural = missing > 1 and "s" or ""
 	panel.hiddenTabs:SetText(missing > 0
-		and ("%d onglet%s pas encore relevé%s : il faut qu'un membre qui peut %s voir ouvre la banque."):format(
-			missing, missing > 1 and "s" or "", missing > 1 and "s" or "", missing > 1 and "les" or "le")
+		and ("%d onglet%s non affiché%s : réservé%s à d'autres rangs, ou pas encore relevé%s."):format(
+			missing, plural, plural, plural, plural)
 		or "")
 
 	-- Rien de relevé : on explique comment faire.
@@ -363,7 +364,7 @@ GP.Modules.Define("bank", "ui", function(ctx)
 				text = "Tous les objets de la banque, toutes piles réunies, avec la quantité dans chaque onglet.",
 				hint = "Visible dès qu'un onglet a été relevé." },
 			{ target = function() return panel and panel.tabButtons and panel.tabButtons[1] end, title = "Les onglets",
-				text = "Un bouton par onglet relevé, avec le nombre d'emplacements occupés sur 98. Un onglet que personne n'a encore pu voir n'apparaît pas.",
+				text = "Un bouton par onglet relevé, avec le nombre d'emplacements occupés sur 98. Tu ne vois que les onglets que ton rang peut voir en jeu ; un onglet que personne n'a encore relevé n'apparaît pas.",
 				hint = "Ouvre la banque en jeu pour relever ses onglets." },
 			{ target = function() return panel and panel.grid end, title = "Le contenu de l'onglet",
 				text = "L'onglet tel qu'il est en jeu, emplacement par emplacement. Survole un objet pour son infobulle ; Maj+clic le met dans le chat.",

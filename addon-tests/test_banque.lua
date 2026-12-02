@@ -95,30 +95,58 @@ test("sans réponse du jeu, un onglet vide n'est pas enregistré et la lecture c
 	T.CheckClean(game)
 end)
 
-test("serveur et relevé local : chaque onglet garde le plus récent, l'onglet des officiers vient du serveur", function()
-	local server = T.ServerData({ guildBank = {
+-- Banque du serveur : l'onglet 3 (officiers) relevé par Elaria, rang 1 ; les membres (rang 4) ne voient que 1 et 2.
+local function OfficerServerBank()
+	return T.ServerData({ guildBank = {
 		money = 500, moneyAt = T.NOW - 1000, tabCount = 3, at = T.NOW - 1000,
+		access = { { rank = 1, at = T.NOW - 1000, tabs = { 1, 2, 3 } }, { rank = 4, at = T.NOW - 1000, tabs = { 1, 2 } } },
 		tabs = {
 			{ index = 1, name = "Consommables", by = "Nayra Solen", at = T.NOW - 1000, items = { { slot = 1, id = 13444, count = 1, name = "Potion de mana majeure" } } },
 			{ index = 3, name = "Officiers", by = "Elaria Brume", at = T.NOW - 1000, items = { { slot = 1, id = 19019, count = 1, name = "Serre-tonnerre", quality = 5 } } },
 		},
 	} })
-	local game = T.Started({ settings = T.Settings(), serverData = server, guildBank = Bank() })
+end
+
+test("serveur et relevé local : chaque onglet garde le plus récent, et les droits les plus récents du rang l'emportent", function()
+	local game = T.Started({ settings = T.Settings(), serverData = OfficerServerBank(), guildBank = Bank(), officer = true, rank = 1 })
 	game:OpenGuildBank()
 	game:AnswerBankQueries()
+	T.equal(Store(game).access[1].tabs[2], 2, "droits du rang notés à l'ouverture")
 
 	local bank = game.GP.GuildBank.Get()
 	T.equal(bank.money, 1234567, "or le plus récent")
 	T.equal(bank.tabs[1].by, "Thorgal Marteau", "onglet 1 : relevé local, plus récent")
-	T.equal(bank.tabs[3].by, "Elaria Brume", "onglet 3 : celui du serveur, que ce personnage ne voit pas")
+	T.check(bank.tabs[3] == nil, "onglet 3 : le jeu vient de montrer que ce rang ne le voit plus, l'observation la plus récente l'emporte")
+	T.equal(game.GP.GuildBank.Get().hidden, 1, "onglet 3 compté comme caché")
 	local potion = game.GP.GuildBank.Totals(game.GP.GuildBank.Tabs(bank), "mana")[1]
 	T.equal(potion.total, 20, "recherche : quantité de la potion")
+	T.CheckClean(game)
+end)
+
+test("un membre d'un rang plus bas ne voit pas l'onglet des officiers", function()
+	local game = T.Started({ settings = T.Settings(), serverData = OfficerServerBank(), rank = 4 })
+	local bank = game.GP.GuildBank.Get()
+	T.check(bank.tabs[1] ~= nil and bank.tabs[3] == nil, "onglet des officiers caché")
+	T.equal(bank.hidden, 1, "compté comme caché")
+	game.GP.ShowTab("tabBank")
+	local panel = game.GP.UI.GetMainFrame().tabBank
+	T.check(not panel.tabButtons[3]:IsShown(), "pas de bouton pour l'onglet caché")
+	T.check(tostring(panel.hiddenTabs._text):find("réservé", 1, true), "le joueur sait qu'un onglet est réservé")
+	T.check(not game.GP.GuildBank.Totals(game.GP.GuildBank.Tabs(bank), "Serre")[1], "la recherche ne le trouve pas")
+
+	-- Rang jamais observé : il voit ce qu'un rang plus bas a pu voir, rien de plus.
+	local B = game.GP.GuildBank
+	local access = { [4] = { tabs = { 1, 2 } }, [1] = { tabs = { 1, 2, 3 } } }
+	T.check(B.CanView(2, 2, access) and not B.CanView(2, 3, access), "rang 2 : comme le rang 4")
+	T.check(B.CanView(0, 3, access), "le maître de guilde voit tout")
+	T.check(not B.CanView(6, 1, access), "rang plus bas que tout ce qui est observé : rien")
 	T.CheckClean(game)
 end)
 
 test("onglet Banque : résumé, onglet en grille, recherche, et carte du tableau de bord", function()
 	local server = T.ServerData({ guildBank = {
 		money = 50000, moneyAt = T.NOW - 3600, tabCount = 2, at = T.NOW - 3600,
+		access = { { rank = 4, at = T.NOW - 3600, tabs = { 1, 2 } } },
 		tabs = {
 			{ index = 1, name = "Consommables", by = "Nayra Solen", at = T.NOW - 3600,
 				items = { { slot = 1, id = 13444, count = 20, name = "Potion de mana majeure", link = "item:13444::::::::60:::::" } } },

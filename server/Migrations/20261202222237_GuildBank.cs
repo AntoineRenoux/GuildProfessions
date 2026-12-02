@@ -11,6 +11,12 @@ namespace GuildProfessions.Server.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.AddColumn<int>(
+                name: "GuildRank",
+                table: "Characters",
+                type: "INTEGER",
+                nullable: true);
+
             migrationBuilder.CreateTable(
                 name: "GuildBanks",
                 columns: table => new
@@ -23,6 +29,7 @@ namespace GuildProfessions.Server.Migrations
                     TabCount = table.Column<int>(type: "INTEGER", nullable: false),
                     At = table.Column<long>(type: "INTEGER", nullable: false),
                     TabsJson = table.Column<string>(type: "TEXT", nullable: false),
+                    AccessJson = table.Column<string>(type: "TEXT", nullable: false),
                     UpdatedUtc = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -48,6 +55,10 @@ namespace GuildProfessions.Server.Migrations
         {
             migrationBuilder.DropTable(
                 name: "GuildBanks");
+
+            migrationBuilder.DropColumn(
+                name: "GuildRank",
+                table: "Characters");
         }
     }
 }

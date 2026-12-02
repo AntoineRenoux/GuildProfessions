@@ -62,7 +62,7 @@ public sealed class GuildBankTests : IDisposable
 		Assert.Empty(bank.Tabs[1].Items);
 		Assert.True(await _modules.DataVersion.CurrentAsync() > before, "les compagnons doivent retélécharger l'export");
 
-		var export = (await _modules.Export.BuildAsync()).Export;
+		var export = (await _modules.Export.BuildAsync(new ExportViewer(SeesEverything: true))).Export;
 		Assert.Equal(25, export.GuildBank!.Tabs[0].Items.Sum(i => i.Count));
 		Assert.Equal("item:13444::::::::60:::::", export.GuildBank.Tabs[0].Items[0].Link);
 	}
@@ -135,11 +135,12 @@ public sealed class GuildBankTests : IDisposable
 			Tab(2, Now, Item(7, 13444, 15, "Potion de mana majeure")),
 		]));
 
-		var found = await _bank.SearchAsync("mana");
+		var all = new GuildBankService.BankViewer(true, 0);
+		var found = await _bank.SearchAsync(all, "mana");
 		var potion = Assert.Single(found);
 		Assert.Equal(35, potion.Total);
 		Assert.Equal([("Onglet 1", 20), ("Onglet 2", 15)], potion.Tabs);
-		Assert.Empty(await _bank.SearchAsync("épée"));
+		Assert.Empty(await _bank.SearchAsync(all, "épée"));
 	}
 
 	[Fact]
@@ -154,6 +155,80 @@ public sealed class GuildBankTests : IDisposable
 		Assert.Null(await otherModules.Bank.GetAsync());
 		Assert.Null((await otherModules.Export.BuildAsync()).Export.GuildBank);
 		Assert.NotNull(await _bank.GetAsync());
+	}
+
+	// ---- Droits de vue -------------------------------------------------------------------------
+
+	private static GuildBankAccessDto Sees(int rank, params int[] tabs) => new(rank, Now, [.. tabs]);
+
+	// Banque de trois onglets : l'onglet 3 est réservé aux officiers (rang 1) ; les membres (rang 4) voient 1 et 2.
+	private Task UploadOfficerBank() => Upload("Thorgal Marteau", new UploadGuildBank("Thorgal Marteau", Now, 3, 100,
+		[Tab(1, Now, Item(1, 1, 1, "Potion")), Tab(2, Now), Tab(3, Now, Item(1, 19019, 1, "Serre-tonnerre"))],
+		[Sees(1, 1, 2, 3), Sees(4, 1, 2)]));
+
+	private async Task<List<int>> ExportedTabs(ExportViewer viewer) =>
+		(await _modules.Export.BuildAsync(viewer)).Export.GuildBank!.Tabs.Select(t => t.Index).ToList();
+
+	[Fact]
+	public async Task Export_Should_OnlyCarryTheTabsTheDeclaredRankCanSee()
+	{
+		await UploadOfficerBank();
+
+		Assert.Equal([1, 2, 3], await ExportedTabs(new ExportViewer(DeclaredRanks: [4, 1])));
+		Assert.Equal([1, 2], await ExportedTabs(new ExportViewer(DeclaredRanks: [4])));
+		Assert.Equal([1, 2], await ExportedTabs(new ExportViewer(DeclaredRanks: [2])));  // rang jamais observé : comme un rang plus bas
+		Assert.Empty(await ExportedTabs(new ExportViewer(DeclaredRanks: [6])));          // plus bas que tout ce qui est observé
+		Assert.Equal([1, 2, 3], await ExportedTabs(new ExportViewer(DeclaredRanks: [0]))); // maître de guilde
+		Assert.Equal([1, 2], await ExportedTabs(ExportViewer.Unknown));                  // inconnu : le rang le plus bas connu
+		Assert.Equal([1, 2, 3], await ExportedTabs(new ExportViewer(SeesEverything: true)));
+		var export = (await _modules.Export.BuildAsync(new ExportViewer(DeclaredRanks: [4]))).Export.GuildBank!;
+		Assert.Equal(2, export.Access!.Count); // l'addon en a besoin pour cacher aussi selon le personnage connecté
+	}
+
+	[Fact]
+	public async Task LatestObservation_Of_ARank_Should_Win()
+	{
+		await UploadOfficerBank();
+		// Les officiers perdent l'accès à l'onglet 3, relevé plus tard par un officier.
+		await Upload("Nayra Solen", new UploadGuildBank("Nayra Solen", Now + 10, 3, 100, [], [new GuildBankAccessDto(1, Now + 10, [1, 2])]));
+		await Upload("Elaria Brume", new UploadGuildBank("Elaria Brume", Now - 10, 3, 100, [], [new GuildBankAccessDto(1, Now - 10, [1, 2, 3])]));
+
+		Assert.Equal([1, 2], await ExportedTabs(new ExportViewer(DeclaredRanks: [1])));
+		Assert.Equal(3, (await _bank.GetAsync())!.Tabs.Count); // le contenu reste connu, seulement caché
+	}
+
+	[Fact]
+	public async Task Member_Should_SeeTheTabsOfTheRankRecordedForTheirCharacters()
+	{
+		await UploadOfficerBank();
+		// Rang relevé avant la liaison (token de guilde, personnage pas encore lié) : il compte sur Discord et pour l'export du membre.
+		await _modules.Ingestion.IngestAsync(null, new UploadPayload([
+			new UploadCharacter("Nayra Solen", "PRIEST", null, null, null, 60, [], Rank: 1),
+			new UploadCharacter("Kael Fourbe", "ROGUE", null, null, null, 60, [], Rank: 4)]), UploadSource.GuildToken);
+		await _modules.Roster.LinkCharacterAsync("10", "nayra", "Nayra Solen");
+		await _modules.Roster.LinkCharacterAsync("20", "kael", "Kael Fourbe");
+
+		var officer = await _bank.ViewerAsync(new ExportViewer(DiscordId: "10"));
+		var member = await _bank.ViewerAsync(new ExportViewer(DiscordId: "20"));
+		Assert.Equal([1, 2, 3], (await _bank.GetForAsync(officer))!.Tabs.Select(t => t.Index));
+		Assert.Equal([1, 2], (await _bank.GetForAsync(member))!.Tabs.Select(t => t.Index));
+		Assert.Empty(await _bank.SearchAsync(member, "Serre"));
+		Assert.Single(await _bank.SearchAsync(officer, "Serre"));
+		Assert.Equal(3, (await _bank.GetForAsync(await _bank.ViewerAsync(new ExportViewer(DiscordId: "30", SeesEverything: true))))!.Tabs.Count);
+	}
+
+	[Fact]
+	public async Task GuildToken_Should_NotRaiseTheRankOfALinkedCharacter()
+	{
+		Task Declare(int rank) => _modules.Ingestion.IngestAsync(null,
+			new UploadPayload([new UploadCharacter("Kael Fourbe", "ROGUE", null, null, null, 60, [], Rank: rank)]), UploadSource.GuildToken);
+		await Declare(4);
+		await _modules.Roster.LinkCharacterAsync("20", "kael", "Kael Fourbe");
+
+		await Declare(0); // le token de guilde est partagé : il ne peut pas se donner un meilleur rang
+		Assert.Equal(4, (await _modules.Get<IAnnuaire>().DiscordActorAsync("20", false)).Characters.Single().Rank);
+		await Declare(5); // une rétrogradation passe
+		Assert.Equal(5, (await _modules.Get<IAnnuaire>().DiscordActorAsync("20", false)).Characters.Single().Rank);
 	}
 
 	[Theory]

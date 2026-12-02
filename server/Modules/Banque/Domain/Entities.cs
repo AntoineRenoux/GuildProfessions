@@ -29,5 +29,11 @@ public sealed class GuildBank : IGuildOwned
 	/// <summary>Onglets relevés, JSON [{ Index, Name, Icon, By, At, Items: [{ Slot, ItemId, Count, Name, Quality, Link }] }].</summary>
 	public required string TabsJson { get; set; }
 
+	/// <summary>
+	/// Droits de vue observés en jeu, JSON [{ Rank, At, Tabs }] : pour chaque rang
+	/// de la guilde, les onglets qu'il peut voir (dernière observation).
+	/// </summary>
+	public string AccessJson { get; set; } = "[]";
+
 	public DateTime UpdatedUtc { get; set; }
 }

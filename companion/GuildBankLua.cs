@@ -23,6 +23,18 @@ public static class GuildBankLua
 		.OrderBy(i => i.Slot)
 		.ToList();
 
+	// access = { [rang] = { rank, at, tabs = { numéros } } } : onglets que chaque rang peut voir, observés en jeu.
+	private static List<GuildBankAccessDto>? ReadAccess(LuaTable? access)
+	{
+		var list = Tables(access)
+			.Where(a => a.GetInt("rank") is >= 0 && a.GetLong("at") is not null)
+			.Select(a => new GuildBankAccessDto(a.GetInt("rank")!.Value, a.GetLong("at")!.Value,
+				(a.GetTable("tabs")?.Items ?? []).Select(t => t.AsInt()).OfType<int>().ToList()))
+			.OrderBy(a => a.Rank)
+			.ToList();
+		return list.Count > 0 ? list : null;
+	}
+
 	/// <summary>
 	/// GuildkeepDB.guildBanks : [guilde] = { guild, by, at, tabCount, money, moneyAt,
 	/// tabs = { [n] = { index, name, icon, at, by, items = { { slot, id, count, name, quality, link } } } } }.
@@ -50,7 +62,7 @@ public static class GuildBankLua
 				// L'or peut avoir été relu après l'ouverture (dépôt d'or) : le relevé prend l'heure la plus récente.
 				var at = Math.Max(opened, bank.GetLong("moneyAt") ?? 0);
 				banks.Add(new UploadGuildBank(by, at, bank.GetInt("tabCount"), bank.GetLong("money"),
-					tabs.Where(t => t.By == by).Select(t => t.Tab).OrderBy(t => t.Index).ToList()));
+					tabs.Where(t => t.By == by).Select(t => t.Tab).OrderBy(t => t.Index).ToList(), ReadAccess(bank.GetTable("access"))));
 			}
 			foreach (var group in tabs.Where(t => t.By != by).GroupBy(t => t.By))
 			{
@@ -114,6 +126,10 @@ public static class GuildBankLua
 			builder.AppendLine($"{i2}}} }},");
 		}
 		builder.AppendLine($"{i1}}},");
+		builder.Append($"{i1}access = {{ ");
+		builder.Append(string.Join(", ", (bank.Access ?? []).Select(a =>
+			$"{{ rank = {a.Rank}, at = {N(a.At)}, tabs = {{ {string.Join(", ", a.Tabs)} }} }}")));
+		builder.AppendLine(" },");
 		builder.AppendLine($"{indent}}},");
 	}
 }

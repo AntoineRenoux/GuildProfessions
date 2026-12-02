@@ -30,11 +30,14 @@ public sealed class ExportBuilder(
 	GuildContext guildContext,
 	ILogger<ExportBuilder> logger)
 {
-	public async Task<ExportBuild> BuildAsync(CancellationToken ct = default)
+	public Task<ExportBuild> BuildAsync(CancellationToken ct = default) => BuildAsync(ExportViewer.Unknown, ct);
+
+	/// <summary>Export pour un destinataire donné (droits de vue de la banque de guilde).</summary>
+	public async Task<ExportBuild> BuildAsync(ExportViewer viewer, CancellationToken ct = default)
 	{
 		// Version lue d'abord : un changement pendant la construction donnera une version plus récente au prochain export.
 		var version = await dataVersion.CurrentAsync(ct);
-		var draft = new ExportDraft();
+		var draft = new ExportDraft { Viewer = viewer };
 		var failed = new List<string>();
 		var contributors = new List<IExportContributor>();
 		foreach (var registration in contributorTypes)

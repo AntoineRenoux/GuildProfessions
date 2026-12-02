@@ -19,6 +19,7 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 {
 	public const int MaxTabs = 8;
 	public const int SlotsPerTab = 98;
+	public const int MaxRank = 20;
 	private const int MaxStack = 10_000;
 
 	/// <summary>Relevé daté de plus d'un jour dans le futur : horloge du poste fausse, ignoré.</summary>
@@ -40,7 +41,11 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 		})
 		.ToList();
 
-	public static List<ExportGuildBankTabDto> ReadTabs(string? json)
+	public static List<ExportGuildBankTabDto> ReadTabs(string? json) => ReadJson<ExportGuildBankTabDto>(json);
+
+	public static List<GuildBankAccessDto> ReadAccess(string? json) => ReadJson<GuildBankAccessDto>(json);
+
+	private static List<T> ReadJson<T>(string? json)
 	{
 		if (string.IsNullOrEmpty(json))
 		{
@@ -48,7 +53,7 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 		}
 		try
 		{
-			return JsonSerializer.Deserialize<List<ExportGuildBankTabDto>>(json) ?? [];
+			return JsonSerializer.Deserialize<List<T>>(json) ?? [];
 		}
 		catch (JsonException)
 		{
@@ -68,6 +73,7 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 		var identity = await annuaire.UploadIdentityAsync(context, ct);
 		var bank = await db.GuildBanks.SingleOrDefaultAsync(ct);
 		var tabs = ReadTabs(bank?.TabsJson).ToDictionary(t => t.Index);
+		var access = ReadAccess(bank?.AccessJson).ToDictionary(a => a.Rank);
 		var horizon = Now() + ClockSkew;
 		var changed = false;
 
@@ -99,6 +105,17 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 				bank.MoneyAt = upload.At;
 				changed = true;
 			}
+			// Droits de vue : la dernière observation de chaque rang l'emporte.
+			foreach (var seen in upload.Access ?? [])
+			{
+				if (seen.Rank is < 0 or > MaxRank || seen.At <= 0 || seen.At > horizon ||
+					(access.TryGetValue(seen.Rank, out var knownAccess) && knownAccess.At >= seen.At))
+				{
+					continue;
+				}
+				access[seen.Rank] = seen with { Tabs = seen.Tabs.Where(t => t is >= 1 and <= MaxTabs).Distinct().Order().ToList() };
+				changed = true;
+			}
 			foreach (var tab in upload.Tabs ?? [])
 			{
 				if (tab.Index is < 1 or > MaxTabs || tab.At <= 0 || tab.At > horizon ||
@@ -122,12 +139,13 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 			.OrderBy(t => t.Index)
 			.ToList());
 		bank.TabsJson = json;
+		bank.AccessJson = JsonSerializer.Serialize(access.Values.OrderBy(a => a.Rank).ToList());
 		bank.UpdatedUtc = DateTime.UtcNow;
 		await dataVersion.SaveAndBumpAsync(ct);
 		return warnings;
 	}
 
-	/// <summary>Banque connue de la guilde courante ; null si personne ne l'a encore relevée.</summary>
+	/// <summary>Banque connue de la guilde courante, tous onglets compris ; null si personne ne l'a encore relevée.</summary>
 	public async Task<ExportGuildBankDto?> GetAsync(CancellationToken ct = default)
 	{
 		var bank = await db.GuildBanks.AsNoTracking().SingleOrDefaultAsync(ct);
@@ -135,8 +153,77 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 		{
 			return null;
 		}
-		return new ExportGuildBankDto(bank.Money, bank.MoneyAt, bank.TabCount, bank.At, ReadTabs(bank.TabsJson));
+		return new ExportGuildBankDto(bank.Money, bank.MoneyAt, bank.TabCount, bank.At, ReadTabs(bank.TabsJson), ReadAccess(bank.AccessJson));
 	}
+
+	// ---- Droits de vue -----------------------------------------------------------------------
+
+	/// <summary>Qui regarde la banque : tout (administrateur Discord), ou son meilleur rang dans la guilde (null : inconnu).</summary>
+	public sealed record BankViewer(bool All, int? Rank);
+
+	/// <summary>Meilleur rang du destinataire : rangs en base pour un membre identifié, rangs déclarés sinon.</summary>
+	public async Task<BankViewer> ViewerAsync(ExportViewer viewer, CancellationToken ct = default)
+	{
+		if (viewer.SeesEverything)
+		{
+			return new BankViewer(true, 0);
+		}
+		IReadOnlyList<int> ranks = [];
+		if (viewer.MemberId is { } memberId)
+		{
+			ranks = await annuaire.MemberRanksAsync(memberId, ct);
+		}
+		else if (viewer.DiscordId is { } discordId)
+		{
+			var actor = await annuaire.DiscordActorAsync(discordId, false, ct);
+			ranks = actor.Characters.Where(c => c.Rank is not null).Select(c => c.Rank!.Value).ToList();
+		}
+		else if (viewer.DeclaredRanks is { } declared)
+		{
+			ranks = declared.Where(r => r is >= 0 and <= MaxRank).ToList();
+		}
+		return new BankViewer(false, ranks.Count > 0 ? ranks.Min() : null);
+	}
+
+	/// <summary>
+	/// Un rang peut-il voir cet onglet ? Le maître de guilde voit tout ; un rang
+	/// observé en jeu voit ce qu'il a vu ; sinon il voit ce qu'un rang plus bas
+	/// (numéro plus grand) a pu voir. Faute d'observation, l'onglet reste caché.
+	/// Rang inconnu : celui du rang le plus bas connu de la guilde.
+	/// </summary>
+	public static bool CanView(int? rank, int tab, IReadOnlyCollection<GuildBankAccessDto> access, int? lowestRank)
+	{
+		var r = rank ?? lowestRank ?? (access.Count > 0 ? access.Max(a => a.Rank) : null);
+		if (r is null)
+		{
+			return false;
+		}
+		if (r == 0)
+		{
+			return true;
+		}
+		if (access.FirstOrDefault(a => a.Rank == r) is { } own)
+		{
+			return own.Tabs.Contains(tab);
+		}
+		return access.Any(a => a.Rank > r && a.Tabs.Contains(tab));
+	}
+
+	/// <summary>La banque telle que ce destinataire a le droit de la voir : les onglets réservés à d'autres rangs en sont retirés.</summary>
+	public async Task<ExportGuildBankDto?> GetForAsync(BankViewer viewer, CancellationToken ct = default)
+	{
+		var bank = await GetAsync(ct);
+		if (bank is null || viewer.All)
+		{
+			return bank;
+		}
+		var access = bank.Access ?? [];
+		var lowest = viewer.Rank is null ? await annuaire.LowestRankAsync(ct) : null;
+		return bank with { Tabs = bank.Tabs.Where(t => CanView(viewer.Rank, t.Index, access, lowest)).ToList() };
+	}
+
+	public async Task<ExportGuildBankDto?> GetForAsync(ExportViewer viewer, CancellationToken ct = default) =>
+		await GetForAsync(await ViewerAsync(viewer, ct), ct);
 
 	/// <summary>Un objet de la banque, toutes piles réunies, avec sa quantité par onglet.</summary>
 	public sealed record BankItem(int ItemId, string Name, int? Quality, int Total, List<(string Tab, int Count)> Tabs);
@@ -155,9 +242,9 @@ public sealed class GuildBankService(AppDbContext db, IAnnuaire annuaire, IDataV
 		.ToList();
 
 	/// <summary>Objets dont le nom contient le texte cherché, dans toute la banque.</summary>
-	public async Task<List<BankItem>> SearchAsync(string text, CancellationToken ct = default)
+	public async Task<List<BankItem>> SearchAsync(BankViewer viewer, string text, CancellationToken ct = default)
 	{
-		var bank = await GetAsync(ct);
+		var bank = await GetForAsync(viewer, ct);
 		var typed = text.Trim();
 		return bank is null || typed.Length == 0
 			? []

@@ -196,6 +196,12 @@ function GP.GetPlayerGuildName()
 	return (GetGuildInfo("player"))
 end
 
+-- Rang dans la guilde (0 = maître de guilde, plus grand = rang plus bas) ; nil hors guilde.
+function GP.GetPlayerGuildRank()
+	local _, _, rankIndex = GetGuildInfo("player")
+	return tonumber(rankIndex)
+end
+
 -- Un personnage hors guilde ne doit ni être relevé, ni exporté, ni passer de
 -- commandes : les rerolls ne sont pas listés sans le consentement du joueur.
 -- Tout personnage en guilde est relevé : le compagnon n'envoie ses données

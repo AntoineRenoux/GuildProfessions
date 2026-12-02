@@ -3,6 +3,7 @@ using Discord.Interactions;
 using GuildProfessions.Server.Modules.Banque.Application;
 using GuildProfessions.Server.Modules.Banque.Presentation;
 using GuildProfessions.Server.Shared;
+using GuildProfessions.Server.Shared.Modules;
 
 namespace GuildProfessions.Server.Discord;
 
@@ -24,6 +25,10 @@ public sealed partial class GkeepGuildModule
 
 		private static string Seen(long at) => $"<t:{at}:R>";
 
+		// Onglets visibles selon le rang en jeu des personnages liés ; un administrateur du serveur voit tout.
+		private Task<GuildBankService.BankViewer> ViewerAsync() =>
+			bank.ViewerAsync(new ExportViewer(DiscordId: DiscordId, SeesEverything: IsServerAdmin));
+
 		private string Line(GuildBankService.BankItem item) => $"**{item.Name}** ×{item.Total}";
 
 		[SlashCommand("show", "Guild bank: gold and tabs, or the content of one tab")]
@@ -31,7 +36,7 @@ public sealed partial class GkeepGuildModule
 			[Summary("tab", "A tab (default: summary of every tab)"), Autocomplete(typeof(BankTabAutocompleteHandler))] int? tab = null)
 		{
 			await DeferAsync(ephemeral: true);
-			if (await bank.GetAsync() is not { } known)
+			if (await bank.GetForAsync(await ViewerAsync()) is not { } known)
 			{
 				await FollowupAsync(NeverRecorded(), ephemeral: true);
 				return;
@@ -41,7 +46,8 @@ public sealed partial class GkeepGuildModule
 				var chosen = known.Tabs.FirstOrDefault(t => t.Index == index);
 				if (chosen is null)
 				{
-					await FollowupAsync(l.T("Cet onglet n'a pas encore été relevé.", "This tab has not been recorded yet."), ephemeral: true);
+					await FollowupAsync(l.T("Cet onglet n'a pas encore été relevé, ou ton rang ne permet pas de le voir.",
+						"This tab has not been recorded yet, or your rank can't see it."), ephemeral: true);
 					return;
 				}
 				var items = GuildBankService.Totals([chosen], l);
@@ -68,8 +74,8 @@ public sealed partial class GkeepGuildModule
 			}
 			if (known.TabCount > known.Tabs.Count)
 			{
-				embed.WithFooter(l.T($"{known.TabCount - known.Tabs.Count} onglet(s) jamais relevé(s) : il faut un membre qui peut les voir.",
-					$"{known.TabCount - known.Tabs.Count} tab(s) never recorded: someone who can see them must open the bank."));
+				embed.WithFooter(l.T($"{known.TabCount - known.Tabs.Count} onglet(s) non affiché(s) : jamais relevé(s), ou réservé(s) à d'autres rangs.",
+					$"{known.TabCount - known.Tabs.Count} tab(s) not shown: never recorded, or reserved to other ranks."));
 			}
 			await FollowupAsync(embed: embed.Build(), ephemeral: true);
 		}
@@ -78,12 +84,13 @@ public sealed partial class GkeepGuildModule
 		public async Task SearchAsync([Summary("item", "Name of the item (part of it)"), Autocomplete(typeof(BankItemAutocompleteHandler))] string item)
 		{
 			await DeferAsync(ephemeral: true);
-			if (await bank.GetAsync() is null)
+			var viewer = await ViewerAsync();
+			if (await bank.GetForAsync(viewer) is null)
 			{
 				await FollowupAsync(NeverRecorded(), ephemeral: true);
 				return;
 			}
-			var found = await bank.SearchAsync(item);
+			var found = await bank.SearchAsync(viewer, item);
 			if (found.Count == 0)
 			{
 				await FollowupAsync(l.T($"Aucun objet « {item.Trim()} » dans la banque.", $"No “{item.Trim()}” in the bank."), ephemeral: true);

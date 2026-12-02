@@ -263,6 +263,7 @@ function Wow.New(options)
 		first = options.first or "Thorgal", last = options.last or "Marteau",
 		classFile = options.classFile or "WARRIOR", guild = options.guild == nil and "FORMER HOPE" or options.guild,
 		officer = options.officer or false, roster = options.roster or {},
+		rank = options.rank or (options.officer and 1 or 4),
 		professions = options.professions, equipment = options.equipment or {}, quests = options.quests or {},
 		raid = nil, -- { instance, members = { { nom, rang, classe, en ligne } } }
 		spells = options.spells or {},
@@ -455,7 +456,11 @@ function Game:BuildEnv()
 	api.UnitInRaid = function() return false end
 	api.UnitIsGroupLeader = function() return game.raid ~= nil end
 	api.UnitIsGroupAssistant = function() return false end
-	api.GetGuildInfo = function() return game.guild end
+	api.GetGuildInfo = function()
+		if game.guild then
+			return game.guild, "Rang", game.rank
+		end
+	end
 	api.IsInGuild = function() return game.guild ~= nil end
 	api.IsGuildLeader = function() return false end
 	api.C_GuildInfo = {
